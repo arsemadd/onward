@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronRight, ExternalLink, Hammer, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ExternalLink, Hammer, NotebookPen, Plus, Trash2 } from "lucide-react";
+import { CourseNotebook, NoteHtml } from "@/components/CourseNotebook";
+import { htmlToText, isEmptyHtml, toHtml } from "@/lib/notes";
 import { COURSE_STATUS_META, CourseStatusPill, appliedHealth, courseIdleDays } from "@/components/status";
 import { useDB } from "@/components/StoreProvider";
 import { useGoalOptions } from "@/components/tasks";
 import { Badge, Button, Card, Chip, Empty, Input, Label, PageHeader, Progress, Select, Stat, Textarea } from "@/components/ui";
-import { fmtMin, nowIso, uid } from "@/lib/dates";
+import { fmtDate, fmtMin, nowIso, uid } from "@/lib/dates";
 import { LEARNING_CATEGORIES, type Course, type LearningCategory } from "@/lib/types";
 
 /** Share of learning time spent applying knowledge, weighted by produced outputs. */
@@ -17,7 +19,7 @@ function applicationScore(c: Course) {
   return Math.min(100, Math.round(practice * 50 + assignments * 20 + Math.min(c.outputs.length, 3) * 10));
 }
 
-function CourseCard({ course }: { course: Course }) {
+function CourseCard({ course, onOpenNotes }: { course: Course; onOpenNotes: (tab: "notebook" | "entries") => void }) {
   const { today, upsert, remove } = useDB();
   const goalOptions = useGoalOptions();
   const [open, setOpen] = useState(false);
@@ -29,6 +31,7 @@ function CourseCard({ course }: { course: Course }) {
   const health = appliedHealth(course);
   const idle = courseIdleDays(course, today);
   const stalled = course.status === "active" && idle >= 10;
+  const lastEntry = [...(course.noteEntries ?? [])].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
 
   return (
     <div className="rounded-3xl border border-line bg-surface p-5 shadow-card">
@@ -57,10 +60,18 @@ function CourseCard({ course }: { course: Course }) {
             </div>
           </div>
         </div>
-        <div className="flex flex-col gap-1">
-          <Button className="text-xs" onClick={() => save({ practiceMinutes: course.practiceMinutes + 30, status: course.status === "planned" ? "active" : course.status })}><Hammer size={12} /> +30m practice</Button>
+        <div className="flex flex-col gap-1.5">
+          <Button size="sm" variant="soft" onClick={() => onOpenNotes("notebook")}><NotebookPen size={13} /> Notes</Button>
+          <Button size="sm" onClick={() => save({ practiceMinutes: course.practiceMinutes + 30, status: course.status === "planned" ? "active" : course.status })}><Hammer size={12} /> +30m practice</Button>
         </div>
       </div>
+      {lastEntry && (
+        <button onClick={() => onOpenNotes("entries")} className="mt-3 flex w-full items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-left text-xs text-muted hover:text-ink">
+          <NotebookPen size={12} className="shrink-0" />
+          <span className="shrink-0 font-medium">{fmtDate(lastEntry.date, { month: "short", day: "numeric" })}</span>
+          <span className="truncate">{htmlToText(lastEntry.html)}</span>
+        </button>
+      )}
 
       {open && (
         <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
@@ -75,7 +86,18 @@ function CourseCard({ course }: { course: Course }) {
             </div>
           </Label>
           <Label text="Supports goal"><Select value={course.goalId ?? ""} onChange={(e) => save({ goalId: e.target.value || undefined })} options={goalOptions} /></Label>
-          <Label text="Notes" className="sm:col-span-2"><Textarea defaultValue={course.notes} onBlur={(e) => e.target.value !== course.notes && save({ notes: e.target.value })} /></Label>
+          <div className="sm:col-span-2">
+            <div className="mb-1 flex items-center justify-between">
+              <span className="text-xs font-medium text-muted">Notes</span>
+              <span className="flex gap-1.5">
+                <Button size="sm" variant="ghost" onClick={() => onOpenNotes("entries")}>Dated notes ({course.noteEntries?.length ?? 0})</Button>
+                <Button size="sm" variant="soft" onClick={() => onOpenNotes("notebook")}><NotebookPen size={13} /> Open notebook</Button>
+              </span>
+            </div>
+            <button onClick={() => onOpenNotes("notebook")} className="block max-h-40 w-full overflow-hidden rounded-2xl border border-line bg-surface-2 p-4 text-left [mask-image:linear-gradient(to_bottom,black_70%,transparent)] hover:border-accent/50">
+              {isEmptyHtml(toHtml(course.notes)) ? <span className="text-sm text-faint">Empty notebook — click to start writing. Paste screenshots, highlight, add checklists.</span> : <NoteHtml html={toHtml(course.notes)} className="text-sm" />}
+            </button>
+          </div>
           <Label text="Key takeaways" className="sm:col-span-2"><Textarea defaultValue={course.takeaways} onBlur={(e) => e.target.value !== course.takeaways && save({ takeaways: e.target.value })} /></Label>
 
           <div>
@@ -118,6 +140,11 @@ export default function LearningPage() {
   const { db, upsert } = useDB();
   const [filter, setFilter] = useState<LearningCategory | "all">("all");
   const [statusFilter, setStatusFilter] = useState<Course["status"] | "all">("all");
+  const [notebook, setNotebook] = useState<{ id: string; tab: "notebook" | "entries" } | null>(() => {
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get("notes");
+    return id ? { id, tab: q.get("tab") === "notebook" ? "notebook" : "entries" } : null;
+  });
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [provider, setProvider] = useState("");
@@ -177,8 +204,20 @@ export default function LearningPage() {
       </div>
 
       <div className="space-y-3">
-        {courses.length === 0 ? <Empty>No courses yet. Add one, or capture a course page with the browser extension.</Empty> : courses.map((c) => <CourseCard key={c.id} course={c} />)}
+        {courses.length === 0 ? <Empty>No courses yet. Add one, or capture a course page with the browser extension.</Empty> : courses.map((c) => <CourseCard key={c.id} course={c} onOpenNotes={(tab) => setNotebook({ id: c.id, tab })} />)}
       </div>
+
+      {notebook && (
+        <CourseNotebook
+          key={notebook.id}
+          courseId={notebook.id}
+          initialTab={notebook.tab}
+          onClose={() => {
+            setNotebook(null);
+            if (window.location.search) window.history.replaceState(null, "", "/learning");
+          }}
+        />
+      )}
     </>
   );
 }

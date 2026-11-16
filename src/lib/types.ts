@@ -144,7 +144,10 @@ export interface Course {
   progress: number;
   minutes: number;
   practiceMinutes: number;
+  /** Course notebook as rich-text HTML (older data may be plain text). */
   notes: string;
+  /** Dated notes, e.g. written at the end of a focus session. Newest last. */
+  noteEntries?: NoteEntry[];
   takeaways: string;
   skills: string[];
   outputs: { id: string; title: string; url?: string; date: string }[];
@@ -153,6 +156,16 @@ export interface Course {
   status: "planned" | "active" | "paused" | "done";
   createdAt: string;
   updatedAt: string;
+}
+
+export interface NoteEntry {
+  id: string;
+  date: string;
+  html: string;
+  createdAt: string;
+  updatedAt?: string;
+  sessionId?: string;
+  minutes?: number;
 }
 
 export type LifeArea = "spiritual" | "health" | "relationships";

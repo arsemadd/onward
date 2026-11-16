@@ -228,7 +228,7 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
 /** Status indicator: colored dot + label. */
 export function StatusPill({ tone, children, icon }: { tone: Tone; children: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold", TONE_SOFT[tone])}>
+    <span className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold", TONE_SOFT[tone])}>
       {icon ?? <span className={cx("h-1.5 w-1.5 rounded-full", TONE_SOLID[tone])} />}
       {children}
     </span>

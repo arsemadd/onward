@@ -154,8 +154,7 @@ export async function handleCallback(code: string, state: string) {
   const data = await tokenRequest({ code, client_id: clientId!, client_secret: clientSecret!, redirect_uri: pending.redirectUri, grant_type: "authorization_code", code_verifier: pending.verifier });
   if (!data.refresh_token) throw new Error("Google didn't return a refresh token. Remove Daymark's access at myaccount.google.com/permissions and try again.");
   const tokens: Tokens = { refresh: data.refresh_token, access: data.access_token!, expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000 };
-  const profile = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: `Bearer ${tokens.access}` } }).then((r) => r.json() as Promise<{ emailAddress?: string }>);
-  await save({ ...s, tokens: await encrypt(tokens), email: profile.emailAddress, connectedAt: nowIso(), lastError: undefined });
+  await save({ ...s, tokens: await encrypt(tokens), email: await accountEmail(tokens.access), connectedAt: nowIso(), lastError: undefined });
 }
 
 async function accessToken(s: GoogleState): Promise<string> {
@@ -189,8 +188,27 @@ export async function disconnect() {
 
 async function api<T>(token: string, url: string): Promise<T> {
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error(`Google API ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) {
+    const body = await res.text();
+    let message = body.slice(0, 200);
+    try {
+      message = (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? message;
+    } catch {
+      /* not JSON */
+    }
+    if (/has not been used|is disabled/i.test(message)) {
+      const apiName = url.includes("gmail") ? "Gmail API" : "Google Calendar API";
+      const project = message.match(/project (\d+)/)?.[1];
+      throw new Error(`The ${apiName} is turned off in your Google Cloud project${project ? ` (${project})` : ""}. Enable it under APIs & Services → Library, wait a minute, then sync again.`);
+    }
+    throw new Error(`Google ${res.status}: ${message}`);
+  }
   return (await res.json()) as T;
+}
+
+async function accountEmail(token: string): Promise<string | undefined> {
+  const res = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: `Bearer ${token}` } });
+  return res.ok ? ((await res.json()) as { email?: string }).email : undefined;
 }
 
 const GMAIL_QUERY =
@@ -293,6 +311,7 @@ export async function syncAll(): Promise<{ emails: number; events: number }> {
     if (!s.tokens) throw new Error("Google is not connected.");
     try {
       const token = await accessToken(s);
+      s.email ??= await accountEmail(token);
       const emails = await syncGmail(s, token);
       const events = await syncCalendar(token);
       s.lastSync = nowIso();
