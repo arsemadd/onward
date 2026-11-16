@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. Components use semantic names only (bg-surface, text-ink, bg-accent…),
+   so light and dark themes are a single variable swap. */
+:root {
+  --bg: #f2f4f0;
+  --surface: #ffffff;
+  --surface-2: #f7f8f5;
+  --sunken: #eceee9;
+  --line: #e4e7e1;
+  --ink: #1b221e;
+  --ink-2: #49524c;
+  --muted: #78817b;
+  --faint: #a8afaa;
+
+  --brand: #273a5a;
+  --accent: #2f7a62;
+  --accent-strong: #24614e;
+  --accent-soft: #e1efe7;
+  --accent-fg: #ffffff;
+  --mint: #d7ebe0;
+
+  --warm: #c8664a;
+  --warm-soft: #f6e5dd;
+  --warm-deep: #5a3a32;
+
+  --success: #2c9466;
+  --success-soft: #e0f2e9;
+  --warn: #c98418;
+  --warn-soft: #fbf0dc;
+  --danger: #cc4f47;
+  --danger-soft: #fbe5e3;
+  --info: #3a7fc0;
+  --info-soft: #e2eefa;
+
+  --shadow-card: 0 1px 2px rgb(20 30 25 / 0.04), 0 4px 16px rgb(20 30 25 / 0.04);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0a0c0b;
+  --surface: #131715;
+  --surface-2: #181d1b;
+  --sunken: #1e2422;
+  --line: #252b28;
+  --ink: #edf1ee;
+  --ink-2: #c0c7c2;
+  --muted: #8a938d;
+  --faint: #59615c;
+
+  --brand: #8fa6cf;
+  --accent: #5dbd97;
+  --accent-strong: #7fd0b0;
+  --accent-soft: #15302a;
+  --accent-fg: #07110d;
+  --mint: #163128;
+
+  --warm: #e07f5f;
+  --warm-soft: #321f19;
+  --warm-deep: #f2c3b2;
+
+  --success: #4bc189;
+  --success-soft: #11281e;
+  --warn: #e6a43e;
+  --warn-soft: #2d2210;
+  --danger: #ee6a61;
+  --danger-soft: #2f1615;
+  --info: #5da7e6;
+  --info-soft: #11233a;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-brand: var(--brand);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-mint: var(--mint);
+  --color-warm: var(--warm);
+  --color-warm-soft: var(--warm-soft);
+  --color-warm-deep: var(--warm-deep);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --shadow-card: var(--shadow-card);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+}
+.dark input[type="date"]::-webkit-calendar-picker-indicator,
+.dark input[type="time"]::-webkit-calendar-picker-indicator,
+.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+@keyframes daymark-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-in {
+  animation: daymark-fade-in 160ms ease-out;
+}

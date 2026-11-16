@@ -1,0 +1,247 @@
+export type Area =
+  | "career"
+  | "learning"
+  | "spiritual"
+  | "health"
+  | "relationships"
+  | "finance"
+  | "personal";
+
+export const AREAS: { id: Area; label: string; color: string }[] = [
+  { id: "career", label: "Career", color: "bg-teal-600" },
+  { id: "learning", label: "Learning", color: "bg-sky-500" },
+  { id: "spiritual", label: "Spiritual", color: "bg-amber-400" },
+  { id: "health", label: "Health", color: "bg-emerald-500" },
+  { id: "relationships", label: "Relationships", color: "bg-rose-400" },
+  { id: "finance", label: "Finance", color: "bg-lime-600" },
+  { id: "personal", label: "Personal", color: "bg-slate-400" },
+];
+
+export type GoalLevel = "vision" | "annual" | "monthly";
+export type MetricSource = "tasks" | "applications" | "focusMinutes" | "courseOutputs" | "manual";
+
+export interface Goal {
+  id: string;
+  title: string;
+  level: GoalLevel;
+  parentId?: string;
+  area: Area;
+  status: "active" | "done" | "paused";
+  targetDate?: string;
+  metric?: { target: number; unit: string; source: MetricSource; current?: number };
+  why?: string;
+  createdAt: string;
+}
+
+export type TaskKind = "output" | "consume" | "admin";
+export type TaskStatus = "todo" | "done" | "partial" | "blocked";
+
+export interface Task {
+  id: string;
+  title: string;
+  goalId?: string;
+  area: Area;
+  kind: TaskKind;
+  date?: string;
+  dueDate?: string;
+  estimateMin?: number;
+  priority: 1 | 2 | 3;
+  status: TaskStatus;
+  deferrals: number;
+  completedAt?: string;
+  createdAt: string;
+  source?: string;
+}
+
+export interface Habit {
+  id: string;
+  title: string;
+  area: Area;
+  goalId?: string;
+  days: number[];
+  targetMin?: number;
+  timeOfDay?: "morning" | "afternoon" | "evening";
+  active: boolean;
+  /** Days before this are not counted as missed. */
+  startDate?: string;
+}
+
+export interface HabitLog {
+  id: string;
+  habitId: string;
+  date: string;
+  done: boolean;
+}
+
+export type SessionOutcome = "completed" | "partial" | "blocked";
+
+export interface FocusSession {
+  id: string;
+  start: string;
+  end: string;
+  plannedMin: number;
+  actualMin: number;
+  taskId?: string;
+  goalId?: string;
+  courseId?: string;
+  area: Area;
+  label: string;
+  outcome?: SessionOutcome;
+  note?: string;
+  distractions: number;
+}
+
+export const APP_STATUSES = [
+  "saved",
+  "applied",
+  "screening",
+  "interview",
+  "offer",
+  "rejected",
+  "withdrawn",
+] as const;
+export type AppStatus = (typeof APP_STATUSES)[number];
+
+export interface Application {
+  id: string;
+  company: string;
+  role: string;
+  url?: string;
+  source?: string;
+  contact?: string;
+  appliedDate?: string;
+  status: AppStatus;
+  resumeVersion?: string;
+  coverLetterVersion?: string;
+  nextFollowUp?: string;
+  interviewAt?: string;
+  salary?: string;
+  notes?: string;
+  history: { status: AppStatus; at: string }[];
+  /** Gmail message ids already applied to this application. */
+  gmailIds?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const LEARNING_CATEGORIES = [
+  "Product management",
+  "AI",
+  "Machine learning",
+  "Marketing",
+  "Soft skills",
+  "Other",
+] as const;
+export type LearningCategory = (typeof LEARNING_CATEGORIES)[number];
+
+export interface Course {
+  id: string;
+  title: string;
+  provider: string;
+  category: LearningCategory;
+  url?: string;
+  goalId?: string;
+  progress: number;
+  minutes: number;
+  practiceMinutes: number;
+  notes: string;
+  takeaways: string;
+  skills: string[];
+  outputs: { id: string; title: string; url?: string; date: string }[];
+  assignmentsDone: number;
+  assignmentsTotal: number;
+  status: "planned" | "active" | "paused" | "done";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LifeArea = "spiritual" | "health" | "relationships";
+
+export interface LifeLog {
+  id: string;
+  area: LifeArea;
+  type: string;
+  date: string;
+  minutes?: number;
+  value?: number;
+  note?: string;
+  createdAt: string;
+}
+
+export interface CalEvent {
+  id: string;
+  title: string;
+  start: string;
+  end?: string;
+  allDay?: boolean;
+  area?: Area;
+  location?: string;
+  source: "ics" | "manual" | "google";
+  externalId?: string;
+}
+
+export interface Review {
+  id: string;
+  kind: "daily" | "weekly";
+  date: string;
+  wentWell: string;
+  attention: string;
+  tomorrow: string;
+  energy?: number;
+  createdAt: string;
+}
+
+export type ActivityCategory = "work" | "career" | "learning" | "distraction" | "neutral";
+
+export interface Activity {
+  id: string;
+  domain: string;
+  title?: string;
+  start: string;
+  end: string;
+  seconds: number;
+  category: ActivityCategory;
+}
+
+export interface Settings {
+  name: string;
+  dailyFocusTargetMin: number;
+  weeklyApplicationsTarget: number;
+  followUpDays: number;
+  storePageTitles: boolean;
+  domainCategories: Record<string, ActivityCategory>;
+  lastWeeklyReview?: string;
+}
+
+export interface DB {
+  goals: Goal[];
+  tasks: Task[];
+  habits: Habit[];
+  habitLogs: HabitLog[];
+  sessions: FocusSession[];
+  applications: Application[];
+  courses: Course[];
+  lifeLogs: LifeLog[];
+  events: CalEvent[];
+  reviews: Review[];
+  activity: Activity[];
+  settings: Settings;
+}
+
+export type Collection = Exclude<keyof DB, "settings">;
+
+export const COLLECTIONS: Collection[] = [
+  "goals",
+  "tasks",
+  "habits",
+  "habitLogs",
+  "sessions",
+  "applications",
+  "courses",
+  "lifeLogs",
+  "events",
+  "reviews",
+  "activity",
+];
+
+export type ItemOf<C extends Collection> = DB[C][number];
