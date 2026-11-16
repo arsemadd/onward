@@ -10,7 +10,7 @@ import { newApp } from "@/lib/career";
 import { describeDraft, parseCapture, type CaptureKind } from "@/lib/capture";
 import { guessKind, normalizeDomain } from "@/lib/classify";
 import { nowIso, uid } from "@/lib/dates";
-import { habitsDueOn } from "@/lib/engine";
+import { habitForLog } from "@/lib/life";
 
 const KINDS: { id: CaptureKind; label: string; icon: typeof CheckSquare }[] = [
   { id: "task", label: "Task", icon: CheckSquare },
@@ -58,8 +58,7 @@ function CaptureDialog({ initialText, initialKind, onClose, onSaved }: { initial
       msg = "Course added to Learning";
     } else {
       await upsert("lifeLogs", { id: uid(), area: d.lifeArea!, type: d.lifeType!, date: d.date ?? today, minutes: d.minutes, value: d.value, note: d.title, createdAt: now });
-      const words = (d.lifeType ?? "").toLowerCase().split(" ");
-      const habit = habitsDueOn(db, d.date ?? today).find((h) => h.area === d.lifeArea && (words.some((w) => w.length > 3 && h.title.toLowerCase().includes(w.slice(0, 5))) || (d.lifeType === "Workout" && /gym|workout/i.test(h.title))));
+      const habit = habitForLog(db, d.lifeArea!, d.lifeType ?? "", d.date ?? today);
       if (habit && !db.habitLogs.some((l) => l.habitId === habit.id && l.date === (d.date ?? today) && l.done)) {
         await upsert("habitLogs", { id: uid(), habitId: habit.id, date: d.date ?? today, done: true });
         msg = `Logged and checked off "${habit.title}"`;
