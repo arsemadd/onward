@@ -51,6 +51,10 @@ export interface Task {
   completedAt?: string;
   createdAt: string;
   source?: string;
+  url?: string;
+  /** ISO time to send a reminder; cleared reminders are removed, sent ones get `remindedAt`. */
+  remindAt?: string;
+  remindedAt?: string;
 }
 
 export interface Habit {

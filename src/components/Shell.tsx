@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   BarChart3,
@@ -32,7 +32,9 @@ import { QuickCapture } from "./QuickCapture";
 import { SessionWrapUp } from "./SessionWrapUp";
 import { useStore } from "./StoreProvider";
 import { AreaDot, IconButton, Kbd, cx } from "./ui";
+import { fmtDate } from "@/lib/dates";
 import { isOpen, notifications } from "@/lib/engine";
+import { dueReminders, splitUrl } from "@/lib/reminders";
 import { AREAS } from "@/lib/types";
 
 const NAV = [
@@ -52,13 +54,50 @@ const NAV_2 = [
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
+function TaskReminders() {
+  const { db, upsert } = useStore();
+  const { toast } = useAppUI();
+  const router = useRouter();
+  const latest = useRef({ db, upsert, toast, router });
+  useEffect(() => {
+    latest.current = { db, upsert, toast, router };
+  });
+  useEffect(() => {
+    const check = () => {
+      const { db, upsert, toast, router } = latest.current;
+      if (!db) return;
+      const due = dueReminders(db, Date.now());
+      if (!due.length) return;
+      const at = new Date().toISOString();
+      void upsert("tasks", due.map((t) => ({ ...t, remindedAt: at })));
+      for (const t of due) {
+        const title = t.url ? t.title : splitUrl(t.title).title;
+        const when = t.date ? fmtDate(t.date, { weekday: "long" }) : "";
+        toast(`Reminder: ${title}`);
+        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+          const n = new Notification(`Reminder: ${title}`, { body: [when && `Planned for ${when}`, t.estimateMin && `${t.estimateMin} min`].filter(Boolean).join(" · ") || "From your Daymark plan", tag: `rem-${t.id}`, icon: "/daymark-192.png", requireInteraction: true });
+          n.onclick = () => {
+            window.focus();
+            router.push("/plan");
+            n.close();
+          };
+        }
+      }
+    };
+    check();
+    const id = window.setInterval(check, 20_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return null;
+}
+
 function Reminders() {
   const { db, today } = useStore();
   const sent = useRef(new Set<string>());
   useEffect(() => {
     if (!db || typeof Notification === "undefined" || Notification.permission !== "granted") return;
     for (const n of notifications(db, today)) {
-      if (n.level === "info" || sent.current.has(n.id)) continue;
+      if (n.level === "info" || n.id.startsWith("rem-") || sent.current.has(n.id)) continue;
       sent.current.add(n.id);
       new Notification(n.title, { body: n.detail, tag: n.id, icon: "/daymark-192.png" });
     }
@@ -209,6 +248,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {db && <QuickCapture />}
       {db && <SessionWrapUp />}
       {db && <Reminders />}
+      <TaskReminders />
       <FocusMode />
     </div>
   );

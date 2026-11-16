@@ -8,6 +8,7 @@ import { TaskQuickAdd, TaskRow, useGoalOptions } from "@/components/tasks";
 import { AreaDot, Button, Card, Empty, Input, Label, PageHeader, Select, areaOptions, cx } from "@/components/ui";
 import { addDays, DAY_NAMES, fmtDate, fmtMin, startOfWeek, uid } from "@/lib/dates";
 import { habitsDueOn, isOpen } from "@/lib/engine";
+import { defaultPreset, moveTask, reminderIso } from "@/lib/reminders";
 import type { Area, Habit } from "@/lib/types";
 
 function HabitForm({ onDone }: { onDone: () => void }) {
@@ -114,7 +115,7 @@ export default function PlanPage() {
             {overdue.length === 0 ? <Empty>Nothing overdue.</Empty> : (
               <>
                 {overdue.map((t) => <TaskRow key={t.id} task={t} showDate />)}
-                <Button className="mt-2 w-full" onClick={() => upsert("tasks", overdue.map((t) => ({ ...t, date: today, deferrals: t.deferrals + 1 })))}>Move all to today</Button>
+                <Button className="mt-2 w-full" onClick={() => upsert("tasks", overdue.map((t) => moveTask(t, today, Date.now())))}>Move all to today</Button>
               </>
             )}
           </Card>
@@ -122,7 +123,7 @@ export default function PlanPage() {
             {backlog.length === 0 ? <Empty>Captured items without a date appear here.</Empty> : backlog.map((t) => (
               <div key={t.id} className="flex items-center gap-1">
                 <div className="min-w-0 flex-1"><TaskRow task={t} /></div>
-                <Button variant="ghost" className="text-xs" onClick={() => upsert("tasks", { ...t, date: day })}>Plan</Button>
+                <Button variant="ghost" className="text-xs" onClick={() => upsert("tasks", { ...t, date: day, remindAt: t.remindAt ?? reminderIso(day, defaultPreset(day, today)) })}>Plan</Button>
               </div>
             ))}
           </Card>

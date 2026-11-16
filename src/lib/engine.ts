@@ -2,6 +2,7 @@ import {
   addDays,
   dateOf,
   DAY_NAMES,
+  fmtDate,
   fmtMin,
   inRange,
   lastNDays,
@@ -11,6 +12,7 @@ import {
   todayStr,
   yearRange,
 } from "./dates";
+import { splitUrl } from "./reminders";
 import type { Application, Area, DB, Goal, Habit, Task } from "./types";
 
 /* ---------- primitives ---------- */
@@ -288,6 +290,11 @@ export function notifications(db: DB, today: string, now = new Date()): Notice[]
 
   const overdue = db.tasks.filter((t) => isOpen(t) && ((t.dueDate && t.dueDate < today) || (t.date && t.date < today)));
   if (overdue.length) out.push({ id: "overdue", level: "urgent", title: `${plural(overdue.length, "overdue task")}`, detail: overdue.slice(0, 3).map((t) => t.title).join(", "), href: "/plan" });
+
+  for (const t of db.tasks) {
+    if (!t.remindAt || t.status === "done" || Date.parse(t.remindAt) > now.getTime() || dateOf(t.remindAt) < addDays(today, -1)) continue;
+    out.push({ id: `rem-${t.id}`, level: "soon", title: `Reminder: ${t.url ? t.title : splitUrl(t.title).title}`, detail: t.date ? `planned for ${t.date === today ? "today" : fmtDate(t.date)}` : undefined, href: "/plan" });
+  }
 
   const dueSoon = db.tasks.filter((t) => isOpen(t) && t.dueDate && t.dueDate >= today && t.dueDate <= addDays(today, 1));
   for (const t of dueSoon) out.push({ id: `due-${t.id}`, level: "soon", title: `Deadline: ${t.title}`, detail: t.dueDate === today ? "today" : "tomorrow", href: "/plan" });
