@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { splitUrl } from "../reminders";
+import { dueReminders, reminderMessage } from "../reminders";
 import { mutate, readDB } from "./store";
 
 const APP_ID = "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe";
@@ -35,23 +35,15 @@ function showToast(title: string, body: string, url: string): Promise<boolean> {
  * so anything still unsent after the grace period is delivered as a Windows notification.
  */
 export async function sendMissedReminders(port: string) {
-  const now = Date.now();
-  const db = await readDB();
-  const due = db.tasks.filter((t) => {
-    if (!t.remindAt || t.remindedAt || t.status === "done") return false;
-    const late = now - Date.parse(t.remindAt);
-    return late > 75_000 && late < 12 * 3600_000;
-  });
-  if (!due.length) return;
-  const sent: string[] = [];
-  for (const t of due) {
-    const title = t.url ? t.title : splitUrl(t.title).title;
-    const body = [t.date && `Planned for ${new Date(`${t.date}T00:00`).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}`, t.estimateMin && `${t.estimateMin} min`].filter(Boolean).join(" · ") || "From your Daymark plan";
-    if (await showToast(`Reminder: ${title}`, body, `http://127.0.0.1:${port}/plan`)) sent.push(t.id);
+  const { tasks, apps } = dueReminders(await readDB(), Date.now(), 75_000, 12 * 3600_000);
+  const sent = new Set<string>();
+  const items = [...tasks.map((task) => ({ id: task.id, msg: reminderMessage({ task }) })), ...apps.map((app) => ({ id: app.id, msg: reminderMessage({ app }) }))];
+  for (const { id, msg } of items) {
+    if (await showToast(msg.title, msg.body, `http://127.0.0.1:${port}${msg.href}`)) sent.add(id);
   }
-  if (!sent.length) return;
+  if (!sent.size) return;
   const at = new Date().toISOString();
   await mutate((db) => {
-    for (const t of db.tasks) if (sent.includes(t.id) && !t.remindedAt) t.remindedAt = at;
+    for (const x of [...db.tasks, ...db.applications]) if (sent.has(x.id) && !x.remindedAt) x.remindedAt = at;
   });
 }

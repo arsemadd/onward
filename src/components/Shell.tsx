@@ -32,10 +32,10 @@ import { QuickCapture } from "./QuickCapture";
 import { SessionWrapUp } from "./SessionWrapUp";
 import { useStore } from "./StoreProvider";
 import { AreaDot, IconButton, Kbd, cx } from "./ui";
-import { fmtDate } from "@/lib/dates";
-import { isOpen, notifications } from "@/lib/engine";
-import { dueReminders, splitUrl } from "@/lib/reminders";
-import { AREAS } from "@/lib/types";
+import { todayStr } from "@/lib/dates";
+import { isOpen, notifications, type Notice } from "@/lib/engine";
+import { dueReminders, reminderMessage } from "@/lib/reminders";
+import { AREAS, type DB } from "@/lib/types";
 
 const NAV = [
   { href: "/", label: "Today", icon: Home },
@@ -54,54 +54,92 @@ const NAV_2 = [
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
-function TaskReminders() {
-  const { db, upsert } = useStore();
-  const { toast } = useAppUI();
-  const router = useRouter();
-  const latest = useRef({ db, upsert, toast, router });
-  useEffect(() => {
-    latest.current = { db, upsert, toast, router };
-  });
-  useEffect(() => {
-    const check = () => {
-      const { db, upsert, toast, router } = latest.current;
-      if (!db) return;
-      const due = dueReminders(db, Date.now());
-      if (!due.length) return;
-      const at = new Date().toISOString();
-      void upsert("tasks", due.map((t) => ({ ...t, remindedAt: at })));
-      for (const t of due) {
-        const title = t.url ? t.title : splitUrl(t.title).title;
-        const when = t.date ? fmtDate(t.date, { weekday: "long" }) : "";
-        toast(`Reminder: ${title}`);
-        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-          const n = new Notification(`Reminder: ${title}`, { body: [when && `Planned for ${when}`, t.estimateMin && `${t.estimateMin} min`].filter(Boolean).join(" · ") || "From your Daymark plan", tag: `rem-${t.id}`, icon: "/daymark-192.png", requireInteraction: true });
-          n.onclick = () => {
-            window.focus();
-            router.push("/plan");
-            n.close();
-          };
-        }
-      }
-    };
-    check();
-    const id = window.setInterval(check, 20_000);
-    return () => window.clearInterval(id);
-  }, []);
-  return null;
+/** Daily roll-ups may repeat once a day; follow-ups repeat only when their detail changes; everything else fires once. */
+function noticeKey(n: Notice, today: string) {
+  if (["overdue", "daily", "weekly"].includes(n.id)) return `${n.id}:${today}`;
+  if (n.id.startsWith("fu-")) return `${n.id}|${n.detail ?? ""}`;
+  return n.id;
 }
 
-function Reminders() {
-  const { db, today } = useStore();
-  const sent = useRef(new Set<string>());
+const canNotify = () => typeof Notification !== "undefined" && Notification.permission === "granted";
+
+function DesktopNotifier() {
+  const { db, upsert, updateSettings } = useStore();
+  const { toast } = useAppUI();
+  const router = useRouter();
+  const latest = useRef({ db, upsert, updateSettings, toast, router });
   useEffect(() => {
-    if (!db || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    for (const n of notifications(db, today)) {
-      if (n.level === "info" || n.id.startsWith("rem-") || sent.current.has(n.id)) continue;
-      sent.current.add(n.id);
-      new Notification(n.title, { body: n.detail, tag: n.id, icon: "/daymark-192.png" });
-    }
-  }, [db, today]);
+    latest.current = { db, upsert, updateSettings, toast, router };
+  });
+
+  useEffect(() => {
+    let busy = false;
+    const pending = (db: DB, now: number) => {
+      const today = todayStr();
+      const rem = dueReminders(db, now);
+      const notified = db.settings.notified;
+      const alerts = canNotify() || !notified
+        ? notifications(db, today, new Date(now)).filter((n) => n.level !== "info" && !n.id.startsWith("rem-")).map((n) => ({ n, key: noticeKey(n, today) })).filter((x) => !notified?.[x.key])
+        : [];
+      return { rem, alerts, seeding: !notified };
+    };
+
+    const show = (title: string, body: string | undefined, tag: string, href: string, sticky = false) => {
+      if (!canNotify()) return;
+      const n = new Notification(title, { body, tag, icon: "/daymark-192.png", requireInteraction: sticky });
+      n.onclick = () => {
+        window.focus();
+        latest.current.router.push(href);
+        n.close();
+      };
+    };
+
+    const check = async () => {
+      const local = latest.current.db;
+      if (busy || !local) return;
+      const quick = pending(local, Date.now());
+      if (!quick.rem.tasks.length && !quick.rem.apps.length && !quick.alerts.length) return;
+      busy = true;
+      try {
+        const res = await fetch("/api/db", { cache: "no-store" });
+        if (!res.ok) return;
+        const fresh = (await res.json()) as DB;
+        const now = Date.now();
+        const { rem, alerts, seeding } = pending(fresh, now);
+        const { upsert, updateSettings, toast } = latest.current;
+        const at = new Date(now).toISOString();
+
+        if (rem.tasks.length) await upsert("tasks", rem.tasks.map((t) => ({ ...t, remindedAt: at })));
+        if (rem.apps.length) await upsert("applications", rem.apps.map((a) => ({ ...a, remindedAt: at })));
+        if (alerts.length) {
+          const cutoff = new Date(now - 45 * 86_400_000).toISOString();
+          const kept = Object.fromEntries(Object.entries(fresh.settings.notified ?? {}).filter(([, v]) => v >= cutoff));
+          await updateSettings({ notified: { ...kept, ...Object.fromEntries(alerts.map((x) => [x.key, at])) } });
+        }
+
+        for (const task of rem.tasks) {
+          const m = reminderMessage({ task });
+          toast(m.title);
+          show(m.title, m.body, `rem-${task.id}`, m.href, true);
+        }
+        for (const app of rem.apps) {
+          const m = reminderMessage({ app });
+          toast(m.title);
+          show(m.title, m.body, `rem-${app.id}`, m.href, true);
+        }
+        if (!seeding) for (const { n } of alerts) show(n.title, n.detail, n.id, n.href);
+      } finally {
+        busy = false;
+      }
+    };
+
+    const first = window.setTimeout(check, 3_000);
+    const id = window.setInterval(check, 20_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+  }, []);
   return null;
 }
 
@@ -247,8 +285,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       {db && <QuickCapture />}
       {db && <SessionWrapUp />}
-      {db && <Reminders />}
-      <TaskReminders />
+      <DesktopNotifier />
       <FocusMode />
     </div>
   );

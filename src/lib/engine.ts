@@ -295,6 +295,10 @@ export function notifications(db: DB, today: string, now = new Date()): Notice[]
     if (!t.remindAt || t.status === "done" || Date.parse(t.remindAt) > now.getTime() || dateOf(t.remindAt) < addDays(today, -1)) continue;
     out.push({ id: `rem-${t.id}`, level: "soon", title: `Reminder: ${t.url ? t.title : splitUrl(t.title).title}`, detail: t.date ? `planned for ${t.date === today ? "today" : fmtDate(t.date)}` : undefined, href: "/plan" });
   }
+  for (const a of db.applications) {
+    if (!a.remindAt || a.status !== "saved" || Date.parse(a.remindAt) > now.getTime()) continue;
+    out.push({ id: `rem-${a.id}`, level: "soon", title: `Apply: ${a.role || "saved job"}${a.company ? ` · ${a.company}` : ""}`, detail: a.applyBy ? `apply by ${fmtDate(a.applyBy)}` : "saved to apply later", href: "/career" });
+  }
 
   const dueSoon = db.tasks.filter((t) => isOpen(t) && t.dueDate && t.dueDate >= today && t.dueDate <= addDays(today, 1));
   for (const t of dueSoon) out.push({ id: `due-${t.id}`, level: "soon", title: `Deadline: ${t.title}`, detail: t.dueDate === today ? "today" : "tomorrow", href: "/plan" });

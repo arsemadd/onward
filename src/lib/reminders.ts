@@ -1,5 +1,5 @@
 import { addDays, dateOf, fmtDate, fmtTime } from "./dates";
-import type { DB, Task } from "./types";
+import type { Application, DB, Task } from "./types";
 
 export type ReminderPreset = "none" | "morning" | "evening" | "custom";
 
@@ -67,8 +67,39 @@ export function taskLink(task: Task): string | undefined {
   return task.url ?? splitUrl(task.title).url;
 }
 
-export function dueReminders(db: DB, nowMs: number): Task[] {
-  return db.tasks.filter((t) => t.remindAt && !t.remindedAt && t.status !== "done" && Date.parse(t.remindAt) <= nowMs);
+type Remindable = { remindAt?: string; remindedAt?: string };
+const isDue = (x: Remindable, nowMs: number, minLateMs: number, maxLateMs: number) => {
+  if (!x.remindAt || x.remindedAt) return false;
+  const late = nowMs - Date.parse(x.remindAt);
+  return late >= minLateMs && late < maxLateMs;
+};
+
+export interface DueReminders {
+  tasks: Task[];
+  apps: Application[];
+}
+
+export function dueReminders(db: DB, nowMs: number, minLateMs = 0, maxLateMs = Infinity): DueReminders {
+  return {
+    tasks: db.tasks.filter((t) => t.status !== "done" && isDue(t, nowMs, minLateMs, maxLateMs)),
+    apps: db.applications.filter((a) => !["rejected", "withdrawn"].includes(a.status) && isDue(a, nowMs, minLateMs, maxLateMs)),
+  };
+}
+
+export function taskTitle(task: Task): string {
+  return task.url ? task.title : splitUrl(task.title).title;
+}
+
+export function reminderMessage(item: { task: Task } | { app: Application }): { title: string; body: string; href: string } {
+  if ("task" in item) {
+    const t = item.task;
+    const day = t.date ? `Planned for ${fmtDate(t.date, { weekday: "long", month: "short", day: "numeric" })}` : "";
+    return { title: `Reminder: ${taskTitle(t)}`, body: [day, t.estimateMin && `${t.estimateMin} min`].filter(Boolean).join(" · ") || "From your Daymark plan", href: "/plan" };
+  }
+  const a = item.app;
+  const name = [a.role || "Saved job", a.company].filter(Boolean).join(" · ");
+  const body = a.status === "saved" ? (a.applyBy ? `Apply by ${fmtDate(a.applyBy, { weekday: "long", month: "short", day: "numeric" })}` : "Time to apply") : `Status: ${a.status}`;
+  return { title: `Reminder: ${name}`, body, href: "/career" };
 }
 
 /** Reschedules a task and moves its reminder by the same number of days; a reminder that would land in the past is dropped. */

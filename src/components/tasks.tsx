@@ -21,12 +21,12 @@ export function useGoalOptions(includeNone = true) {
   return includeNone ? [{ value: "", label: "No goal" }, ...opts] : opts;
 }
 
-function ReminderPicker({ date, preset, onPreset, custom, onCustom }: { date?: string; preset: ReminderPreset; onPreset: (p: ReminderPreset) => void; custom: string; onCustom: (v: string) => void }) {
+export function ReminderPicker({ date, preset, onPreset, custom, onCustom }: { date?: string; preset: ReminderPreset; onPreset: (p: ReminderPreset) => void; custom: string; onCustom: (v: string) => void }) {
   const options = date ? REMINDER_PRESETS : REMINDER_PRESETS.filter((p) => p.value === "none" || p.value === "custom");
   return (
-    <div className="flex gap-2">
-      <Select className="min-w-0 flex-1" value={preset} onChange={(e) => onPreset(e.target.value as ReminderPreset)} options={options} />
-      {preset === "custom" && <Input className="w-52" type="datetime-local" value={custom} onChange={(e) => onCustom(e.target.value)} />}
+    <div className="flex flex-wrap gap-2">
+      <Select className="min-w-40 flex-1" value={preset} onChange={(e) => onPreset(e.target.value as ReminderPreset)} options={options} />
+      {preset === "custom" && <Input className="w-52 flex-1" type="datetime-local" value={custom} onChange={(e) => onCustom(e.target.value)} />}
     </div>
   );
 }

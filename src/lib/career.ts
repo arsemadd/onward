@@ -18,6 +18,32 @@ export function withStatus(app: Application, status: AppStatus, today: string): 
   };
 }
 
+const JOB_BOARDS = /^(linkedin|indeed|glassdoor|wellfound|angel|upwork|ziprecruiter|monster|dice|remoteok|weworkremotely|otta|bayt|naukri|google|jobs|careers)$/i;
+const ATS_HOSTS = /(greenhouse\.io|lever\.co|workable\.com|ashbyhq\.com|smartrecruiters\.com|recruitee\.com|breezy\.hr|bamboohr\.com|myworkdayjobs\.com|teamtailor\.com)$/i;
+
+const titleCase = (s: string) => s.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** Best-effort company name from a job link; job boards return nothing because the host isn't the employer. */
+export function companyFromUrl(raw: string): string | undefined {
+  let u: URL;
+  try {
+    u = new URL(/^https?:\/\//i.test(raw.trim()) ? raw.trim() : `https://${raw.trim()}`);
+  } catch {
+    return undefined;
+  }
+  const host = u.hostname.replace(/^www\./, "").toLowerCase();
+  if (ATS_HOSTS.test(host)) {
+    const sub = host.split(".")[0];
+    const seg = u.pathname.split("/").filter(Boolean)[0];
+    const name = ["boards", "jobs", "apply", "careers", "job-boards"].includes(sub) ? seg : sub;
+    return name ? titleCase(name) : undefined;
+  }
+  const parts = host.split(".");
+  if (parts.length > 2 && ["co", "com", "ac", "org", "net"].includes(parts[parts.length - 2])) parts.pop();
+  const base = parts.length > 2 && ["careers", "jobs", "apply", "work", "join"].includes(parts[0]) ? parts[1] : parts[parts.length - 2] ?? parts[0];
+  return base && !JOB_BOARDS.test(base) ? titleCase(base) : undefined;
+}
+
 /** ISO → value for <input type="datetime-local"> in the user's timezone. */
 export function toLocalInput(iso?: string): string {
   if (!iso) return "";

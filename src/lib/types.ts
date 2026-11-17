@@ -124,6 +124,10 @@ export interface Application {
   history: { status: AppStatus; at: string }[];
   /** Gmail message ids already applied to this application. */
   gmailIds?: string[];
+  /** For saved jobs: the date you intend to apply by. */
+  applyBy?: string;
+  remindAt?: string;
+  remindedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -228,6 +232,8 @@ export interface Settings {
   storePageTitles: boolean;
   domainCategories: Record<string, ActivityCategory>;
   lastWeeklyReview?: string;
+  /** Desktop notifications already shown, keyed by notice; shared by every open window. */
+  notified?: Record<string, string>;
 }
 
 export interface DB {
