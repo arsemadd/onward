@@ -168,6 +168,10 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 .dm-editor mark, .dm-prose mark { border-radius: 3px; padding: 0 0.1em; color: #1c1917; }
 .dm-editor img, .dm-prose img { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
 .dm-editor img.ProseMirror-selectednode { outline: 3px solid var(--accent); }
+.dm-editor video, .dm-prose video { width: 100%; max-height: 480px; border-radius: 12px; background: #000; }
+.dm-editor audio, .dm-prose audio { width: 100%; }
+.dm-editor iframe, .dm-prose iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 12px; background: #000; }
+.dm-editor .ProseMirror-selectednode:is(video, audio, iframe) { outline: 3px solid var(--accent); }
 .dm-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: var(--faint);

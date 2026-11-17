@@ -48,6 +48,8 @@ export function emptyDB(): DB {
     events: [],
     reviews: [],
     activity: [],
+    notes: [],
+    interviewPreps: [],
     settings: {
       name: "",
       dailyFocusTargetMin: 180,

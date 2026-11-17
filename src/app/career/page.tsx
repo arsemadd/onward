@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Bookmark, ExternalLink, Link2, Mail, Plus, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import { Bell, Bookmark, ExternalLink, Link2, Mail, Mic, Plus, Trash2, X } from "lucide-react";
 import { useAppUI } from "@/components/AppUI";
 import { GmailCard } from "@/components/GmailCard";
 import { ReminderPicker } from "@/components/tasks";
@@ -13,6 +14,7 @@ import { companyFromUrl, newApp, toLocalInput, withStatus } from "@/lib/career";
 import { addDays, fmtDate, nowIso, startOfWeek } from "@/lib/dates";
 import { askNotificationPermission, describeReminder, normalizeUrl, reminderIso, type ReminderPreset } from "@/lib/reminders";
 import { appsSubmittedIn, careerFunnel, notifications } from "@/lib/engine";
+import { readiness } from "@/lib/interview";
 import { APP_STATUSES, type AppStatus, type Application } from "@/lib/types";
 
 const COLUMNS: { id: string; label: string; statuses: AppStatus[] }[] = [
@@ -260,6 +262,14 @@ export default function CareerPage() {
                           {a.source === "gmail" && <Badge tone="info"><Mail size={10} /> Gmail</Badge>}
                           {a.resumeVersion && <span className="text-[10px] text-faint">{a.resumeVersion}</span>}
                         </div>
+                        {["screening", "interview", "offer"].includes(a.status) && (() => {
+                          const prep = db.interviewPreps.find((p) => p.applicationId === a.id);
+                          return (
+                            <Link href={prep ? `/interview?id=${prep.id}` : `/interview?app=${a.id}`} onClick={(e) => e.stopPropagation()} className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-accent-soft py-1.5 text-xs font-medium text-accent hover:brightness-95">
+                              <Mic size={12} /> {prep ? `Prep · ${readiness(prep).pct}% ready` : "Prepare for interview"}
+                            </Link>
+                          );
+                        })()}
                         {col.id === "saved" && (
                           <button onClick={(e) => { e.stopPropagation(); upsert("applications", { ...withStatus(a, "applied", today), remindAt: a.remindedAt ? a.remindAt : undefined }); }} className="mt-2.5 w-full rounded-xl bg-accent-soft py-1.5 text-xs font-medium text-accent hover:brightness-95">Mark applied</button>
                         )}

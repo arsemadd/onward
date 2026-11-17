@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
@@ -11,6 +11,10 @@ import { TaskList } from "@tiptap/extension-task-list";
 import {
   Bold,
   Code,
+  Film,
+  LoaderCircle,
+  Smile,
+  MonitorPlay,
   Heading2,
   Heading3,
   Highlighter,
@@ -27,6 +31,7 @@ import {
   Underline as UnderlineIcon,
   Undo2,
 } from "lucide-react";
+import { Embed, Media, toEmbedSrc } from "./editorMedia";
 import { cx } from "./ui";
 
 const HIGHLIGHTS = [
@@ -36,24 +41,55 @@ const HIGHLIGHTS = [
   { name: "Pink", color: "#fbcfe8" },
 ];
 
-export async function uploadImage(file: File): Promise<string> {
+export async function uploadFile(file: Blob, filename = "file"): Promise<string> {
   const body = new FormData();
-  body.append("file", file);
+  body.append("file", file, filename);
   const res = await fetch("/api/uploads", { method: "POST", body });
   const data = (await res.json()) as { url?: string; error?: string };
   if (!res.ok || !data.url) throw new Error(data.error ?? "Upload failed");
   return data.url;
 }
 
-function insertImages(editor: Editor, files: File[], pos?: number) {
-  for (const file of files.filter((f) => f.type.startsWith("image/"))) {
-    uploadImage(file)
+export const uploadImage = (file: File) => uploadFile(file, file.name);
+
+const isMediaFile = (f: File) => /^(image|video|audio)\//.test(f.type);
+
+type Busy = (delta: number) => void;
+
+function insertFiles(editor: Editor, files: File[], onBusy: Busy, pos?: number) {
+  for (const file of files.filter(isMediaFile)) {
+    onBusy(1);
+    uploadFile(file, file.name)
       .then((src) => {
         const chain = editor.chain().focus();
-        (pos === undefined ? chain : chain.setTextSelection(pos)).setImage({ src, alt: file.name }).run();
+        const at = pos === undefined ? chain : chain.setTextSelection(pos);
+        if (file.type.startsWith("image/")) at.setImage({ src, alt: file.name }).run();
+        else at.insertContent([{ type: "media", attrs: { src, kind: file.type.startsWith("audio/") ? "audio" : "video" } }, { type: "paragraph" }]).run();
       })
-      .catch((err: Error) => alert(err.message));
+      .catch((err: Error) => alert(err.message))
+      .finally(() => onBusy(-1));
   }
+}
+
+const EMOJI = ["⭐", "✅", "❗", "❓", "💡", "📌", "📎", "🔥", "🎯", "🚀", "📈", "📉", "🧠", "📚", "📝", "🗓️", "⏰", "💬", "🤝", "💼", "💰", "🏃", "🙏", "❤️", "😊", "😅", "🤔", "👀", "👍", "👎", "⚠️", "🔗"];
+
+function EmojiTool({ editor }: { editor: Editor }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative">
+      <Tool label="Insert emoji / icon" active={open} onClick={() => setOpen(!open)}><Smile size={15} /></Tool>
+      {open && (
+        <>
+          <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <span className="absolute left-0 top-9 z-40 grid w-64 grid-cols-8 gap-0.5 rounded-xl border border-line bg-surface p-2 shadow-xl">
+            {EMOJI.map((e) => (
+              <button key={e} type="button" onMouseDown={(ev) => ev.preventDefault()} onClick={() => { editor.chain().focus().insertContent(e).run(); setOpen(false); }} className="grid h-7 w-7 place-items-center rounded-md text-base hover:bg-sunken">{e}</button>
+            ))}
+          </span>
+        </>
+      )}
+    </span>
+  );
 }
 
 function Tool({ label, active, onClick, children, disabled }: { label: string; active?: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
@@ -73,8 +109,9 @@ function Tool({ label, active, onClick, children, disabled }: { label: string; a
   );
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({ editor, onBusy, busy }: { editor: Editor; onBusy: Busy; busy: number }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -103,6 +140,15 @@ function Toolbar({ editor }: { editor: Editor }) {
     if (url === null) return;
     if (!url.trim() || url === "https://") editor.chain().focus().extendMarkRange("link").unsetLink().run();
     else editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
+  }
+
+  function embed() {
+    const url = prompt("Paste a YouTube or Vimeo link");
+    if (!url) return;
+    const src = toEmbedSrc(url);
+    if (src) editor.chain().focus().insertContent([{ type: "embed", attrs: { src } }, { type: "paragraph" }]).run();
+    else if (/^https?:\/\/\S+\.(mp4|webm|mov)(\?\S*)?$/i.test(url.trim())) editor.chain().focus().insertContent([{ type: "media", attrs: { src: url.trim(), kind: "video" } }, { type: "paragraph" }]).run();
+    else alert("That link isn't a YouTube or Vimeo video. Use the video button to upload a file instead.");
   }
 
   return (
@@ -139,7 +185,12 @@ function Toolbar({ editor }: { editor: Editor }) {
       {sep}
       <Tool label="Link" active={s.link} onClick={setLink}><Link2 size={15} /></Tool>
       <Tool label="Insert image (or paste / drop one)" onClick={() => fileRef.current?.click()}><ImagePlus size={16} /></Tool>
-      <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple className="hidden" onChange={(e) => { insertImages(editor, [...(e.target.files ?? [])]); e.target.value = ""; }} />
+      <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple className="hidden" onChange={(e) => { insertFiles(editor, [...(e.target.files ?? [])], onBusy); e.target.value = ""; }} />
+      <Tool label="Upload video or audio" onClick={() => videoRef.current?.click()}><Film size={16} /></Tool>
+      <input ref={videoRef} type="file" accept="video/mp4,video/webm,video/quicktime,audio/*" multiple className="hidden" onChange={(e) => { insertFiles(editor, [...(e.target.files ?? [])], onBusy); e.target.value = ""; }} />
+      <Tool label="Embed YouTube / Vimeo" onClick={embed}><MonitorPlay size={16} /></Tool>
+      <EmojiTool editor={editor} />
+      {busy > 0 && <span className="ml-2 flex items-center gap-1.5 text-xs text-muted"><LoaderCircle size={13} className="animate-spin" /> Uploading{busy > 1 ? ` ${busy} files` : ""}…</span>}
       <span className="ml-auto flex">
         <Tool label="Undo (Ctrl+Z)" disabled={!s.canUndo} onClick={() => editor.chain().focus().undo().run()}><Undo2 size={15} /></Tool>
         <Tool label="Redo (Ctrl+Shift+Z)" disabled={!s.canRedo} onClick={() => editor.chain().focus().redo().run()}><Redo2 size={15} /></Tool>
@@ -155,6 +206,9 @@ function Toolbar({ editor }: { editor: Editor }) {
 export function RichEditor({ value, onChange, placeholder = "Start writing…", minHeight = 160, autoFocus, className }: { value: string; onChange: (html: string) => void; placeholder?: string; minHeight?: number; autoFocus?: boolean; className?: string }) {
   const editorRef = useRef<Editor | null>(null);
   const onChangeRef = useRef(onChange);
+  const [busy, setBusy] = useState(0);
+  const onBusy = useCallback((d: number) => setBusy((b) => Math.max(0, b + d)), []);
+  const busyRef = useRef(onBusy);
   const editor = useEditor({
     immediatelyRender: false,
     autofocus: autoFocus ? "end" : false,
@@ -166,20 +220,30 @@ export function RichEditor({ value, onChange, placeholder = "Start writing…", 
       TaskList,
       TaskItem.configure({ nested: true }),
       Placeholder.configure({ placeholder }),
+      Media,
+      Embed,
     ],
     editorProps: {
       attributes: { class: "dm-editor focus:outline-none", style: `min-height:${minHeight}px` },
       handlePaste: (view, event) => {
-        const files = [...(event.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
-        if (!files.length || !editorRef.current) return false;
-        insertImages(editorRef.current, files);
-        return true;
+        const files = [...(event.clipboardData?.files ?? [])].filter(isMediaFile);
+        if (editorRef.current && files.length) {
+          insertFiles(editorRef.current, files, busyRef.current);
+          return true;
+        }
+        const text = event.clipboardData?.getData("text/plain")?.trim() ?? "";
+        const src = /^https?:\/\/\S+$/.test(text) ? toEmbedSrc(text) : null;
+        if (src && editorRef.current) {
+          editorRef.current.chain().focus().insertContent([{ type: "embed", attrs: { src } }, { type: "paragraph" }]).run();
+          return true;
+        }
+        return false;
       },
       handleDrop: (view, event) => {
-        const files = [...(event.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+        const files = [...(event.dataTransfer?.files ?? [])].filter(isMediaFile);
         if (!files.length || !editorRef.current) return false;
         const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-        insertImages(editorRef.current, files, pos);
+        insertFiles(editorRef.current, files, busyRef.current, pos);
         return true;
       },
     },
@@ -188,11 +252,12 @@ export function RichEditor({ value, onChange, placeholder = "Start writing…", 
   useEffect(() => {
     editorRef.current = editor;
     onChangeRef.current = onChange;
+    busyRef.current = onBusy;
   });
 
   return (
     <div className={cx("overflow-hidden rounded-2xl border border-line bg-surface focus-within:border-accent/60", className)}>
-      {editor ? <Toolbar editor={editor} /> : <div className="h-11 border-b border-line bg-surface-2/60" />}
+      {editor ? <Toolbar editor={editor} onBusy={onBusy} busy={busy} /> : <div className="h-11 border-b border-line bg-surface-2/60" />}
       <EditorContent editor={editor} className="cursor-text px-4 py-3" />
     </div>
   );

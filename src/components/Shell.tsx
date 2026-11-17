@@ -15,6 +15,8 @@ import {
   Maximize2,
   Menu,
   MessageCircle,
+  Mic,
+  StickyNote,
   Moon,
   Plus,
   Search,
@@ -43,7 +45,9 @@ const NAV = [
   { href: "/goals", label: "Goals", icon: Target },
   { href: "/focus", label: "Focus", icon: Timer },
   { href: "/career", label: "Career", icon: Briefcase },
+  { href: "/interview", label: "Interview prep", icon: Mic },
   { href: "/learning", label: "Learning", icon: BookOpen },
+  { href: "/notes", label: "Notes", icon: StickyNote },
   { href: "/life", label: "Life", icon: Heart },
 ];
 

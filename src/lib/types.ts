@@ -234,6 +234,91 @@ export interface Settings {
   lastWeeklyReview?: string;
   /** Desktop notifications already shown, keyed by notice; shared by every open window. */
   notified?: Record<string, string>;
+  /** Note topics in the user's order, including empty ones. */
+  noteTopics?: string[];
+}
+
+export interface Note {
+  id: string;
+  title: string;
+  /** Sanitized rich-text HTML (images, video, embeds allowed). */
+  html: string;
+  icon?: string;
+  /** One topic per note works like a folder; empty means "Unsorted". */
+  topic?: string;
+  tags: string[];
+  pinned?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type QuestionCategory = "opener" | "behavioral" | "role" | "technical" | "motivation" | "closing" | "custom";
+export type QuestionStatus = "todo" | "drafted" | "confident";
+
+export interface Recording {
+  id: string;
+  url: string;
+  kind: "audio" | "video";
+  durationSec: number;
+  /** Only present when the user turned on live transcription. */
+  transcript?: string;
+  createdAt: string;
+}
+
+export interface PrepQuestion {
+  id: string;
+  text: string;
+  category: QuestionCategory;
+  /** Which part of the job post this question comes from. */
+  why?: string;
+  tips?: string[];
+  answer?: string;
+  status: QuestionStatus;
+  recordings: Recording[];
+}
+
+export interface MockAnswer {
+  questionId: string;
+  recording?: Recording;
+  durationSec: number;
+  rating?: number;
+  note?: string;
+}
+
+export interface MockSession {
+  id: string;
+  at: string;
+  answers: MockAnswer[];
+}
+
+export interface JobAnalysis {
+  title?: string;
+  family: string;
+  seniority: string;
+  skills: { name: string; weight: number; group: string }[];
+  responsibilities: string[];
+  requirements: string[];
+  niceToHave: string[];
+  themes: string[];
+}
+
+export interface InterviewPrep {
+  id: string;
+  applicationId?: string;
+  company: string;
+  role: string;
+  jobUrl?: string;
+  jobPost: string;
+  /** Your CV or background summary, used locally to find gaps. */
+  background?: string;
+  interviewAt?: string;
+  analysis?: JobAnalysis;
+  questions: PrepQuestion[];
+  mocks: MockSession[];
+  notes?: string;
+  archived?: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface DB {
@@ -248,6 +333,8 @@ export interface DB {
   events: CalEvent[];
   reviews: Review[];
   activity: Activity[];
+  notes: Note[];
+  interviewPreps: InterviewPrep[];
   settings: Settings;
 }
 
@@ -265,6 +352,8 @@ export const COLLECTIONS: Collection[] = [
   "events",
   "reviews",
   "activity",
+  "notes",
+  "interviewPreps",
 ];
 
 export type ItemOf<C extends Collection> = DB[C][number];

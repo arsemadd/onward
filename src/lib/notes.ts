@@ -14,6 +14,8 @@ export function toHtml(notes: string): string {
 export function htmlToText(html: string): string {
   return html
     .replace(/<img[^>]*>/gi, " [image] ")
+    .replace(/<(video|iframe)[^>]*>(<\/\1>)?/gi, " [video] ")
+    .replace(/<audio[^>]*>(<\/audio>)?/gi, " [audio] ")
     .replace(/<\/(p|h[1-6]|li|blockquote|pre)>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, "")
@@ -28,15 +30,26 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-const ALLOWED = new Set(["P", "BR", "H2", "H3", "STRONG", "B", "EM", "I", "U", "S", "MARK", "A", "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "CODE", "HR", "IMG", "LABEL", "INPUT", "DIV", "SPAN"]);
-const ATTRS: Record<string, string[]> = { A: ["href"], IMG: ["src", "alt"], MARK: ["data-color", "style"], UL: ["data-type"], LI: ["data-type", "data-checked"], INPUT: ["type", "checked"] };
+const ALLOWED = new Set(["P", "BR", "H2", "H3", "STRONG", "B", "EM", "I", "U", "S", "MARK", "A", "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "CODE", "HR", "IMG", "LABEL", "INPUT", "DIV", "SPAN", "VIDEO", "AUDIO", "IFRAME"]);
+const ATTRS: Record<string, string[]> = {
+  A: ["href"],
+  IMG: ["src", "alt"],
+  MARK: ["data-color", "style"],
+  UL: ["data-type"],
+  LI: ["data-type", "data-checked"],
+  INPUT: ["type", "checked"],
+  VIDEO: ["src", "controls", "preload"],
+  AUDIO: ["src", "controls", "preload"],
+  IFRAME: ["src", "allowfullscreen", "frameborder", "allow", "loading"],
+};
+const EMBED_SRC = /^https:\/\/(www\.youtube-nocookie\.com\/embed\/[\w-]{6,}|player\.vimeo\.com\/video\/\d+)(\?[\w=&.-]*)?$/;
 
 /** Keeps only the formatting the editor produces before rendering stored HTML. Browser-only. */
 export function sanitizeHtml(html: string): string {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const walk = (el: Element) => {
     for (const child of [...el.children]) {
-      if (!ALLOWED.has(child.tagName)) {
+      if (!ALLOWED.has(child.tagName) || (child.tagName === "IFRAME" && !EMBED_SRC.test(child.getAttribute("src") ?? ""))) {
         child.remove();
         continue;
       }
@@ -51,6 +64,8 @@ export function sanitizeHtml(html: string): string {
         child.setAttribute("rel", "noreferrer");
       }
       if (child.tagName === "INPUT") child.setAttribute("disabled", "");
+      if (child.tagName === "IFRAME") child.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation allow-popups");
+      if (child.tagName === "VIDEO" || child.tagName === "AUDIO") child.setAttribute("controls", "");
       walk(child);
     }
   };
@@ -59,5 +74,17 @@ export function sanitizeHtml(html: string): string {
 }
 
 export function isEmptyHtml(html: string): boolean {
-  return !/<img/i.test(html) && htmlToText(html).length === 0;
+  return !/<(img|video|audio|iframe)/i.test(html) && htmlToText(html).length === 0;
+}
+
+export interface NoteMedia {
+  images: string[];
+  videos: number;
+  audio: number;
+}
+
+/** Counts attachments for note cards without parsing the DOM. */
+export function noteMedia(html: string): NoteMedia {
+  const images = [...html.matchAll(/<img[^>]+src="([^"]+)"/gi)].map((m) => m[1]).filter((s) => /^(\/api\/uploads\/|https:)/.test(s));
+  return { images, videos: (html.match(/<(video|iframe)\b/gi) ?? []).length, audio: (html.match(/<audio\b/gi) ?? []).length };
 }
