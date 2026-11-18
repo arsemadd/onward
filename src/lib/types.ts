@@ -124,6 +124,8 @@ export interface Application {
   history: { status: AppStatus; at: string }[];
   /** Gmail message ids already applied to this application. */
   gmailIds?: string[];
+  /** Where you applied: company site, LinkedIn, referral… */
+  channel?: string;
   /** For saved jobs: the date you intend to apply by. */
   applyBy?: string;
   remindAt?: string;

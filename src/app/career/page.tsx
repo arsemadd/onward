@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bell, Bookmark, ExternalLink, Link2, Mail, Mic, Plus, Trash2, X } from "lucide-react";
+import { Bell, Bookmark, ExternalLink, Link2, Mail, Mic, Plus, Send, Trash2, X } from "lucide-react";
 import { useAppUI } from "@/components/AppUI";
 import { GmailCard } from "@/components/GmailCard";
 import { ReminderPicker } from "@/components/tasks";
@@ -59,7 +59,10 @@ function AppEditor({ app, onClose }: { app: Application; onClose: () => void }) 
             <Label text="Reminder"><Input type="datetime-local" value={toLocalInput(draft.remindAt)} onChange={(e) => set("remindAt", e.target.value ? new Date(e.target.value).toISOString() : undefined)} /></Label>
           </div>
           <Label text="Interview (date & time)"><Input type="datetime-local" value={toLocalInput(draft.interviewAt)} onChange={(e) => set("interviewAt", e.target.value ? new Date(e.target.value).toISOString() : undefined)} /></Label>
-          <Label text="Job link"><Input value={draft.url ?? ""} onChange={(e) => set("url", e.target.value || undefined)} /></Label>
+          <div className="grid grid-cols-2 gap-2">
+            <Label text="Job link"><Input value={draft.url ?? ""} onChange={(e) => set("url", e.target.value || undefined)} /></Label>
+            <Label text="Applied via"><Select value={draft.channel ?? ""} onChange={(e) => set("channel", e.target.value || undefined)} options={[{ value: "", label: "—" }, ...CHANNELS.map((c) => ({ value: c, label: c }))]} /></Label>
+          </div>
           <Label text="Contact (recruiter / email)"><Input value={draft.contact ?? ""} onChange={(e) => set("contact", e.target.value || undefined)} /></Label>
           <div className="grid grid-cols-2 gap-2">
             <Label text="Resume version"><Input value={draft.resumeVersion ?? ""} onChange={(e) => set("resumeVersion", e.target.value || undefined)} placeholder="e.g. PM-v3" /></Label>
@@ -151,6 +154,119 @@ function SavedJobDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+const CHANNELS = ["Company website", "LinkedIn", "Indeed", "Upwork", "Referral", "Recruiter", "Email", "Other"];
+
+function guessChannel(url?: string): string {
+  if (!url) return "";
+  const host = (() => {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return "";
+    }
+  })();
+  if (/linkedin\./.test(host)) return "LinkedIn";
+  if (/indeed\./.test(host)) return "Indeed";
+  if (/upwork\./.test(host)) return "Upwork";
+  return host ? "Company website" : "";
+}
+
+/** Logs an application Gmail didn't catch, or confirms a saved job as applied. */
+function AppliedDialog({ from, onClose }: { from?: Application; onClose: () => void }) {
+  const { db, today, upsert } = useDB();
+  const { toast } = useAppUI();
+  const [link, setLink] = useState(from?.url ?? "");
+  const [role, setRole] = useState(from?.role ?? "");
+  const [company, setCompany] = useState(from?.company ?? "");
+  const [companyTouched, setCompanyTouched] = useState(Boolean(from?.company));
+  const [appliedOn, setAppliedOn] = useState(today);
+  const [channel, setChannel] = useState(from?.channel ?? "");
+  const [resume, setResume] = useState(from?.resumeVersion ?? "");
+  const [followDays, setFollowDays] = useState(String(db.settings.followUpDays));
+  const [notes, setNotes] = useState(from?.notes ?? "");
+
+  const url = normalizeUrl(link);
+  const linkInvalid = link.trim() !== "" && !url;
+  const shownCompany = companyTouched ? company : company || (url ? companyFromUrl(url) ?? "" : "");
+  const shownChannel = channel || guessChannel(url);
+  const followUp = followDays === "0" ? undefined : addDays(appliedOn || today, Number(followDays));
+  const canSave = Boolean(role.trim() || shownCompany.trim()) && !linkInvalid && Boolean(appliedOn);
+  const resumes = [...new Set(db.applications.map((a) => a.resumeVersion).filter((v): v is string => Boolean(v)))];
+  const duplicate = db.applications.find(
+    (a) => a.id !== from?.id && shownCompany.trim() && a.company.trim().toLowerCase() === shownCompany.trim().toLowerCase() && (!role.trim() || !a.role || a.role.trim().toLowerCase() === role.trim().toLowerCase()),
+  );
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!canSave) return;
+    const details = {
+      role: role.trim(),
+      company: shownCompany.trim(),
+      url,
+      appliedDate: appliedOn,
+      channel: shownChannel || undefined,
+      resumeVersion: resume.trim() || undefined,
+      nextFollowUp: followUp,
+      notes: notes.trim() || undefined,
+      remindAt: undefined,
+      remindedAt: undefined,
+    };
+    const appliedAt = appliedOn === today ? nowIso() : new Date(`${appliedOn}T12:00`).toISOString();
+    const next = from
+      ? { ...withStatus(from, "applied", today), ...details, history: [...from.history.filter((h) => h.status !== "applied"), { status: "applied" as const, at: appliedAt }] }
+      : newApp({ ...details, status: "applied", source: "manual", history: [{ status: "applied", at: appliedAt }] });
+    await upsert("applications", next);
+    toast(`${from ? "Marked as applied" : "Application logged"}${followUp ? ` · follow up ${fmtDate(followUp, { month: "short", day: "numeric" })}` : ""}`);
+    onClose();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 p-4 pt-[8vh] backdrop-blur-[2px]" onClick={onClose}>
+      <form onSubmit={save} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === "Escape" && onClose()} className="w-full max-w-lg rounded-3xl bg-surface p-6 shadow-xl animate-in">
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-ink">{from ? "Mark as applied" : "Log an application"}</h2>
+            <p className="text-sm text-muted">{from ? "Confirm the details — Daymark will track follow-ups from here." : "For applications that didn't send a confirmation email."}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-sunken"><X size={18} /></button>
+        </div>
+        <div className="grid gap-3">
+          <Label text="Job link (optional)">
+            <div className="relative">
+              <Link2 size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
+              <Input autoFocus={!from} className={cx("pl-8", linkInvalid && "border-danger")} placeholder="Paste the job posting URL" value={link} onChange={(e) => setLink(e.target.value)} />
+            </div>
+          </Label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Label text="Role"><Input placeholder="e.g. Product Manager" value={role} onChange={(e) => setRole(e.target.value)} /></Label>
+            <Label text="Company"><Input placeholder="e.g. Acme" value={shownCompany} onChange={(e) => { setCompany(e.target.value); setCompanyTouched(true); }} /></Label>
+          </div>
+          {duplicate && <p className="-mt-1 rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn">Already on your board: {duplicate.role || "Untitled role"} at {duplicate.company} ({duplicate.status}). Saving adds a second card.</p>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Label text="Applied on"><Input autoFocus={Boolean(from)} type="date" max={today} value={appliedOn} onChange={(e) => setAppliedOn(e.target.value)} /></Label>
+            <Label text="Applied via"><Select value={shownChannel} onChange={(e) => setChannel(e.target.value)} options={[{ value: "", label: "Choose…" }, ...CHANNELS.map((c) => ({ value: c, label: c }))]} /></Label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Label text="Resume version">
+              <Input list="dm-resumes" placeholder="e.g. PM-v3" value={resume} onChange={(e) => setResume(e.target.value)} />
+              <datalist id="dm-resumes">{resumes.map((r) => <option key={r} value={r} />)}</datalist>
+            </Label>
+            <Label text="Follow up">
+              <Select value={followDays} onChange={(e) => setFollowDays(e.target.value)} options={[...new Set([3, 5, 7, 10, 14, db.settings.followUpDays])].sort((a, b) => a - b).map((d) => ({ value: String(d), label: `After ${d} days` })).concat({ value: "0", label: "Don't remind me" })} />
+            </Label>
+          </div>
+          {followUp && <div className="-mt-1 flex items-center gap-1.5 text-xs text-muted"><Bell size={12} className="text-accent" /> If you hear nothing, Daymark nudges you on {fmtDate(followUp, { weekday: "short", month: "short", day: "numeric" })}.</div>}
+          <Label text="Notes (optional)"><Textarea placeholder="Contact person, salary range, what you highlighted…" value={notes} onChange={(e) => setNotes(e.target.value)} /></Label>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={!canSave}><Send size={14} /> {from ? "Mark as applied" : "Log application"}</Button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function EmailPaste({ onParsed }: { onParsed: (a: Application) => void }) {
   const { db, today, upsert } = useDB();
   const [text, setText] = useState("");
@@ -188,7 +304,20 @@ export default function CareerPage() {
   const { toast } = useAppUI();
   const [editing, setEditing] = useState<Application | null>(null);
   const [saving, setSaving] = useState(() => new URLSearchParams(window.location.search).has("save"));
+  const [logging, setLogging] = useState<{ from?: Application } | null>(() => (new URLSearchParams(window.location.search).has("log") ? {} : null));
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overCol, setOverCol] = useState<string | null>(null);
   const funnel = careerFunnel(db);
+
+  function moveTo(app: Application, colId: string) {
+    const col = COLUMNS.find((c) => c.id === colId);
+    if (!col || col.statuses.includes(app.status)) return;
+    if (colId === "applied" && app.status === "saved") return setLogging({ from: app });
+    const status: AppStatus = colId === "closed" ? (app.status === "saved" ? "withdrawn" : "rejected") : col.statuses[0];
+    const next = withStatus(app, status, today);
+    void upsert("applications", status === "saved" ? next : { ...next, remindAt: app.remindedAt ? app.remindAt : undefined });
+    toast(`Moved to ${colId === "closed" ? `Closed (${status})` : col.label}`);
+  }
   const weekApps = appsSubmittedIn(db, startOfWeek(today), today).length;
   const followUps = notifications(db, today).filter((n) => n.id.startsWith("fu-"));
 
@@ -198,7 +327,12 @@ export default function CareerPage() {
         eyebrow="Pipeline"
         title="Career & income"
         subtitle="Applications, interviews and follow-ups. Capture jobs from the browser extension or paste employer emails."
-        actions={<Button variant="primary" onClick={() => setEditing(newApp({}))}><Plus size={14} /> Add application</Button>}
+        actions={
+          <div className="flex gap-2">
+            <Button onClick={() => setSaving(true)}><Bookmark size={14} /> Save a job</Button>
+            <Button variant="primary" onClick={() => setLogging({})}><Plus size={14} /> Log application</Button>
+          </div>
+        }
       />
 
       <div className="mb-5 grid gap-5 lg:grid-cols-4">
@@ -213,23 +347,56 @@ export default function CareerPage() {
           {COLUMNS.map((col) => {
             const apps = db.applications.filter((a) => col.statuses.includes(a.status)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
             return (
-              <div key={col.id} className="rounded-3xl bg-surface-2 p-2.5">
+              <div
+                key={col.id}
+                onDragOver={(e) => {
+                  if (!dragId) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (overCol !== col.id) setOverCol(col.id);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverCol(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const app = db.applications.find((x) => x.id === e.dataTransfer.getData("text/plain"));
+                  setDragId(null);
+                  setOverCol(null);
+                  if (app) moveTo(app, col.id);
+                }}
+                className={cx("rounded-3xl bg-surface-2 p-2.5 transition-colors", dragId && overCol === col.id && "bg-accent-soft ring-2 ring-accent/50")}
+              >
                 <div className="mb-2.5 flex items-center justify-between px-1">
                   {col.id === "closed" ? <StatusPill tone="neutral">Closed</StatusPill> : <AppStatusPill status={col.statuses[0]} />}
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-semibold text-muted">{apps.length}</span>
-                    {col.id === "saved" && (
-                      <button onClick={() => setSaving(true)} aria-label="Save a job for later" title="Save a job for later" className="grid h-6 w-6 place-items-center rounded-lg bg-accent text-accent-fg hover:brightness-110"><Plus size={14} /></button>
+                    {(col.id === "saved" || col.id === "applied") && (
+                      <button onClick={() => (col.id === "saved" ? setSaving(true) : setLogging({}))} aria-label={col.id === "saved" ? "Save a job for later" : "Log an application"} title={col.id === "saved" ? "Save a job for later" : "Log an application"} className="grid h-6 w-6 place-items-center rounded-lg bg-accent text-accent-fg hover:brightness-110"><Plus size={14} /></button>
                     )}
                   </div>
                 </div>
                 <div className="space-y-2">
-                  {apps.length === 0 && col.id !== "saved" && <div className="rounded-2xl border border-dashed border-line py-4 text-center text-[11px] text-faint">Empty</div>}
+                  {apps.length === 0 && col.id !== "saved" && col.id !== "applied" && <div className="rounded-2xl border border-dashed border-line py-4 text-center text-[11px] text-faint">{dragId ? "Drop here" : "Empty"}</div>}
                   {apps.map((a) => {
                     const sig = appSignal(a, today, db.settings.followUpDays);
                     const applyLate = col.id === "saved" && a.applyBy && a.applyBy < today;
                     return (
-                      <div key={a.id} onClick={() => setEditing(a)} className="group relative cursor-pointer rounded-2xl border border-line bg-surface p-3 shadow-card transition-colors hover:border-accent">
+                      <div
+                        key={a.id}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("text/plain", a.id);
+                          e.dataTransfer.effectAllowed = "move";
+                          setDragId(a.id);
+                        }}
+                        onDragEnd={() => {
+                          setDragId(null);
+                          setOverCol(null);
+                        }}
+                        onClick={() => setEditing(a)}
+                        className={cx("group relative cursor-grab rounded-2xl border border-line bg-surface p-3 shadow-card transition-colors hover:border-accent active:cursor-grabbing", dragId === a.id && "opacity-40")}
+                      >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="text-sm font-medium leading-tight text-ink">{a.role || "Untitled role"}</div>
@@ -260,6 +427,7 @@ export default function CareerPage() {
                           {a.remindAt && !a.remindedAt && a.status === "saved" && <span className="inline-flex items-center gap-1 text-[10px] text-muted"><Bell size={10} /> {describeReminder(a.remindAt, today)}</span>}
                           {sig && <Badge tone={sig.tone}>{sig.label}</Badge>}
                           {a.source === "gmail" && <Badge tone="info"><Mail size={10} /> Gmail</Badge>}
+                          {a.source !== "gmail" && a.channel && col.id !== "saved" && <span className="text-[10px] text-faint">via {a.channel}</span>}
                           {a.resumeVersion && <span className="text-[10px] text-faint">{a.resumeVersion}</span>}
                         </div>
                         {["screening", "interview", "offer"].includes(a.status) && (() => {
@@ -271,14 +439,14 @@ export default function CareerPage() {
                           );
                         })()}
                         {col.id === "saved" && (
-                          <button onClick={(e) => { e.stopPropagation(); upsert("applications", { ...withStatus(a, "applied", today), remindAt: a.remindedAt ? a.remindAt : undefined }); }} className="mt-2.5 w-full rounded-xl bg-accent-soft py-1.5 text-xs font-medium text-accent hover:brightness-95">Mark applied</button>
+                          <button onClick={(e) => { e.stopPropagation(); setLogging({ from: a }); }} className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-accent-soft py-1.5 text-xs font-medium text-accent hover:brightness-95"><Send size={12} /> Mark applied</button>
                         )}
                       </div>
                     );
                   })}
-                  {col.id === "saved" && (
-                    <button onClick={() => setSaving(true)} className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line py-3 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-accent">
-                      <Plus size={13} /> Save a job
+                  {(col.id === "saved" || col.id === "applied") && (
+                    <button onClick={() => (col.id === "saved" ? setSaving(true) : setLogging({}))} className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line py-3 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-accent">
+                      <Plus size={13} /> {col.id === "saved" ? "Save a job" : dragId ? "Drop a saved job here" : "Log an application"}
                     </button>
                   )}
                 </div>
@@ -326,6 +494,7 @@ export default function CareerPage() {
 
       {editing && <AppEditor app={editing} onClose={() => setEditing(null)} />}
       {saving && <SavedJobDialog onClose={() => setSaving(false)} />}
+      {logging && <AppliedDialog key={logging.from?.id ?? "new"} from={logging.from} onClose={() => setLogging(null)} />}
     </>
   );
 }
