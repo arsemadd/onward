@@ -106,6 +106,14 @@ export const APP_STATUSES = [
 ] as const;
 export type AppStatus = (typeof APP_STATUSES)[number];
 
+export interface ResumeFile {
+  url: string;
+  name: string;
+  size: number;
+  type: string;
+  uploadedAt: string;
+}
+
 export interface Application {
   id: string;
   company: string;
@@ -116,6 +124,7 @@ export interface Application {
   appliedDate?: string;
   status: AppStatus;
   resumeVersion?: string;
+  resumeFile?: ResumeFile;
   coverLetterVersion?: string;
   nextFollowUp?: string;
   interviewAt?: string;

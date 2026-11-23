@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, Bookmark, ExternalLink, Link2, Mail, Mic, Plus, Send, Trash2, X } from "lucide-react";
 import { useAppUI } from "@/components/AppUI";
 import { GmailCard } from "@/components/GmailCard";
+import { ResumeChip, ResumeField } from "@/components/ResumeField";
 import { ReminderPicker } from "@/components/tasks";
 import { AppStatusPill, StageStepper, appSignal } from "@/components/status";
 import { useDB } from "@/components/StoreProvider";
@@ -64,10 +65,8 @@ function AppEditor({ app, onClose }: { app: Application; onClose: () => void }) 
             <Label text="Applied via"><Select value={draft.channel ?? ""} onChange={(e) => set("channel", e.target.value || undefined)} options={[{ value: "", label: "—" }, ...CHANNELS.map((c) => ({ value: c, label: c }))]} /></Label>
           </div>
           <Label text="Contact (recruiter / email)"><Input value={draft.contact ?? ""} onChange={(e) => set("contact", e.target.value || undefined)} /></Label>
-          <div className="grid grid-cols-2 gap-2">
-            <Label text="Resume version"><Input value={draft.resumeVersion ?? ""} onChange={(e) => set("resumeVersion", e.target.value || undefined)} placeholder="e.g. PM-v3" /></Label>
-            <Label text="Cover letter version"><Input value={draft.coverLetterVersion ?? ""} onChange={(e) => set("coverLetterVersion", e.target.value || undefined)} /></Label>
-          </div>
+          <ResumeField file={draft.resumeFile} version={draft.resumeVersion} onChange={(resumeFile, resumeVersion) => setDraft((d) => ({ ...d, resumeFile, resumeVersion }))} />
+          <Label text="Cover letter version"><Input value={draft.coverLetterVersion ?? ""} onChange={(e) => set("coverLetterVersion", e.target.value || undefined)} /></Label>
           <Label text="Salary / rate"><Input value={draft.salary ?? ""} onChange={(e) => set("salary", e.target.value || undefined)} /></Label>
           <Label text="Notes"><Textarea value={draft.notes ?? ""} onChange={(e) => set("notes", e.target.value || undefined)} /></Label>
           {app.history.length > 0 && (
@@ -181,7 +180,8 @@ function AppliedDialog({ from, onClose }: { from?: Application; onClose: () => v
   const [companyTouched, setCompanyTouched] = useState(Boolean(from?.company));
   const [appliedOn, setAppliedOn] = useState(today);
   const [channel, setChannel] = useState(from?.channel ?? "");
-  const [resume, setResume] = useState(from?.resumeVersion ?? "");
+  const [resume, setResume] = useState(from?.resumeVersion);
+  const [resumeFile, setResumeFile] = useState(from?.resumeFile);
   const [followDays, setFollowDays] = useState(String(db.settings.followUpDays));
   const [notes, setNotes] = useState(from?.notes ?? "");
 
@@ -191,7 +191,6 @@ function AppliedDialog({ from, onClose }: { from?: Application; onClose: () => v
   const shownChannel = channel || guessChannel(url);
   const followUp = followDays === "0" ? undefined : addDays(appliedOn || today, Number(followDays));
   const canSave = Boolean(role.trim() || shownCompany.trim()) && !linkInvalid && Boolean(appliedOn);
-  const resumes = [...new Set(db.applications.map((a) => a.resumeVersion).filter((v): v is string => Boolean(v)))];
   const duplicate = db.applications.find(
     (a) => a.id !== from?.id && shownCompany.trim() && a.company.trim().toLowerCase() === shownCompany.trim().toLowerCase() && (!role.trim() || !a.role || a.role.trim().toLowerCase() === role.trim().toLowerCase()),
   );
@@ -205,7 +204,8 @@ function AppliedDialog({ from, onClose }: { from?: Application; onClose: () => v
       url,
       appliedDate: appliedOn,
       channel: shownChannel || undefined,
-      resumeVersion: resume.trim() || undefined,
+      resumeVersion: resume?.trim() || undefined,
+      resumeFile,
       nextFollowUp: followUp,
       notes: notes.trim() || undefined,
       remindAt: undefined,
@@ -246,16 +246,15 @@ function AppliedDialog({ from, onClose }: { from?: Application; onClose: () => v
             <Label text="Applied on"><Input autoFocus={Boolean(from)} type="date" max={today} value={appliedOn} onChange={(e) => setAppliedOn(e.target.value)} /></Label>
             <Label text="Applied via"><Select value={shownChannel} onChange={(e) => setChannel(e.target.value)} options={[{ value: "", label: "Choose…" }, ...CHANNELS.map((c) => ({ value: c, label: c }))]} /></Label>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Label text="Resume version">
-              <Input list="dm-resumes" placeholder="e.g. PM-v3" value={resume} onChange={(e) => setResume(e.target.value)} />
-              <datalist id="dm-resumes">{resumes.map((r) => <option key={r} value={r} />)}</datalist>
-            </Label>
+          <div className="grid items-end gap-3 sm:grid-cols-2">
             <Label text="Follow up">
               <Select value={followDays} onChange={(e) => setFollowDays(e.target.value)} options={[...new Set([3, 5, 7, 10, 14, db.settings.followUpDays])].sort((a, b) => a - b).map((d) => ({ value: String(d), label: `After ${d} days` })).concat({ value: "0", label: "Don't remind me" })} />
             </Label>
+            <div className="flex min-h-9 items-center gap-1.5 text-xs text-muted">
+              {followUp ? <><Bell size={12} className="shrink-0 text-accent" /> Nudge on {fmtDate(followUp, { weekday: "short", month: "short", day: "numeric" })} if you hear nothing.</> : "No follow-up reminder."}
+            </div>
           </div>
-          {followUp && <div className="-mt-1 flex items-center gap-1.5 text-xs text-muted"><Bell size={12} className="text-accent" /> If you hear nothing, Daymark nudges you on {fmtDate(followUp, { weekday: "short", month: "short", day: "numeric" })}.</div>}
+          <ResumeField file={resumeFile} version={resume} onChange={(f, v) => { setResumeFile(f); setResume(v); }} />
           <Label text="Notes (optional)"><Textarea placeholder="Contact person, salary range, what you highlighted…" value={notes} onChange={(e) => setNotes(e.target.value)} /></Label>
         </div>
         <div className="mt-5 flex justify-end gap-2">
@@ -428,7 +427,7 @@ export default function CareerPage() {
                           {sig && <Badge tone={sig.tone}>{sig.label}</Badge>}
                           {a.source === "gmail" && <Badge tone="info"><Mail size={10} /> Gmail</Badge>}
                           {a.source !== "gmail" && a.channel && col.id !== "saved" && <span className="text-[10px] text-faint">via {a.channel}</span>}
-                          {a.resumeVersion && <span className="text-[10px] text-faint">{a.resumeVersion}</span>}
+                          {a.resumeFile ? <ResumeChip file={a.resumeFile} label={a.resumeVersion} /> : a.resumeVersion && <span title={a.resumeVersion} className="max-w-full truncate text-[10px] text-faint">{a.resumeVersion}</span>}
                         </div>
                         {["screening", "interview", "offer"].includes(a.status) && (() => {
                           const prep = db.interviewPreps.find((p) => p.applicationId === a.id);

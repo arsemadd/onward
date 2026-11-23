@@ -17,13 +17,23 @@ const MIME: Record<string, string> = {
   mp3: "audio/mpeg",
   m4a: "audio/mp4",
   wav: "audio/wav",
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  doc: "application/msword",
 };
+
+function disposition(kind: "inline" | "attachment", filename: string | null, ext: string) {
+  if (!filename) return kind;
+  const base = filename.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\.[^.]*$/, "").slice(0, 120).trim() || "file";
+  const full = `${base}.${ext}`;
+  return `${kind}; filename="${full.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(full)}`;
+}
 
 /** Serves uploads; video and audio support Range requests so the player can seek. */
 export async function GET(request: Request, ctx: RouteContext<"/api/uploads/[name]">) {
   await connection();
   const { name } = await ctx.params;
-  const m = name.match(/^([0-9a-f-]{36})\.(png|jpg|gif|webp|webm|mp4|mov|weba|ogg|mp3|m4a|wav)$/);
+  const m = name.match(/^([0-9a-f-]{36})\.(png|jpg|gif|webp|webm|mp4|mov|weba|ogg|mp3|m4a|wav|pdf|docx|doc)$/);
   if (!m) return new Response("Not found", { status: 404 });
   const file = path.join(DATA_DIR, "uploads", name);
   let size: number;
@@ -32,7 +42,11 @@ export async function GET(request: Request, ctx: RouteContext<"/api/uploads/[nam
   } catch {
     return new Response("Not found", { status: 404 });
   }
-  const headers: Record<string, string> = { "Content-Type": MIME[m[2]], "Cache-Control": "private, max-age=31536000, immutable", "Accept-Ranges": "bytes" };
+  const headers: Record<string, string> = { "Content-Type": MIME[m[2]], "Cache-Control": "private, max-age=31536000, immutable", "Accept-Ranges": "bytes", "X-Content-Type-Options": "nosniff" };
+  const params = new URL(request.url).searchParams;
+  const download = params.get("download");
+  if (download !== null || m[2] === "docx" || m[2] === "doc") headers["Content-Disposition"] = disposition("attachment", download || params.get("name"), m[2]);
+  else if (m[2] === "pdf") headers["Content-Disposition"] = disposition("inline", params.get("name"), m[2]);
   const range = request.headers.get("range")?.match(/^bytes=(\d*)-(\d*)$/);
   if (range && (range[1] || range[2])) {
     const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
