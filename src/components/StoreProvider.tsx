@@ -33,8 +33,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await fetch("/api/db", { cache: "no-store" });
       if (res.status === 401) return signIn();
-      if (!res.ok) throw new Error(`Failed to load data (${res.status})`);
-      setDb(await res.json());
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof payload.error === "string" ? payload.error : `Failed to load data (${res.status})`);
+      setDb(payload);
       setError(null);
     } catch (e) {
       setError((e as Error).message);
