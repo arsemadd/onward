@@ -29,8 +29,8 @@ export default function SettingsPage() {
 
   async function signOut() {
     await fetch("/api/auth/logout", { method: "POST" });
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- an API route that redirects to Google, not a page
-    window.location.href = `${window.location.origin}/api/auth/login`;
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- marketing login page, full navigation
+    window.location.href = `${window.location.origin}/login`;
   }
   const [msg, setMsg] = useState(() => {
     const q = new URLSearchParams(window.location.search);

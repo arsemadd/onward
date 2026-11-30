@@ -18,8 +18,8 @@ interface StoreValue {
 const StoreContext = createContext<StoreValue | null>(null);
 
 function signIn() {
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- an API route that redirects to Google, not a page
-  window.location.href = `${window.location.origin}/api/auth/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- marketing login page, full navigation
+  window.location.href = `${window.location.origin}/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {

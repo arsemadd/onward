@@ -179,3 +179,16 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   height: 0;
   pointer-events: none;
 }
+
+/* Login / marketing entry — gentle float on the front product card */
+@keyframes login-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -10px; }
+}
+.login-shot-active {
+  animation: login-float 5.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-shot-active { animation: none; }
+  .login-page * { transition: none !important; animation: none !important; }
+}

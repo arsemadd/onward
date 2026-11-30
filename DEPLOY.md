@@ -53,7 +53,7 @@ Your current OAuth client is a *Desktop app*, which only works on your PC. The l
 
 ## 5. First visit
 
-1. Open your Vercel address and **sign in with Google** (only `DAYMARK_ALLOWED_EMAIL` is allowed in).
+1. Open your Vercel address — you'll see the Daymark sign-in page (product snapshots on the right). Sign in with Google (only `DAYMARK_ALLOWED_EMAIL` is allowed in).
 2. **Settings → Google → Connect Google account** to turn on Gmail and Calendar sync for the live site.
 3. **Chrome extension**: reload it in `chrome://extensions`, then in its popup set *Daymark address* to your Vercel
    address and *Access token* to `DAYMARK_EXTENSION_TOKEN` from `.env.cloud`.
