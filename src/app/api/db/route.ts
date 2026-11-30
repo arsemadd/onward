@@ -5,7 +5,12 @@ import type { DB } from "@/lib/types";
 
 export async function GET() {
   await connection();
-  return Response.json(await readDB());
+  try {
+    return Response.json(await readDB());
+  } catch (err) {
+    console.error("[daymark] /api/db", err);
+    return Response.json({ error: (err as Error).message || "Failed to load data" }, { status: 500 });
+  }
 }
 
 /** Import a full export, or reset with ?reset=empty|seed. */

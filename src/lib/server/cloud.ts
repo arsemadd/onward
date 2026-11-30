@@ -4,20 +4,32 @@ import "server-only";
  * Supabase adapter used when Daymark is deployed. Talks to PostgREST and Storage over HTTP
  * with the service key, so nothing here is reachable from the browser.
  */
-const URL_ = process.env.SUPABASE_URL?.replace(/\/$/, "");
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
+function projectUrl(raw?: string) {
+  if (!raw) return "";
+  // People often paste the Data API path; we only want the project host.
+  return raw.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "");
+}
+
+const URL_ = projectUrl(process.env.SUPABASE_URL);
+const KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY ?? "").trim();
 export const BUCKET = process.env.SUPABASE_BUCKET ?? "daymark-uploads";
 const TABLE = "daymark_kv";
 
 export const cloudEnabled = Boolean(URL_ && KEY);
-export const supabaseUrl = URL_ ?? "";
+export const supabaseUrl = URL_;
 
 function headers(extra: Record<string, string> = {}) {
-  return { apikey: KEY!, Authorization: `Bearer ${KEY}`, ...extra };
+  return { apikey: KEY, Authorization: `Bearer ${KEY}`, "User-Agent": "DaymarkServer/1.0", ...extra };
 }
 
 async function failure(res: Response, what: string): Promise<never> {
   const body = await res.text().catch(() => "");
+  if (res.status === 404 && /PGRST125|Invalid path/i.test(body)) {
+    throw new Error(`Supabase URL is wrong. In Vercel set SUPABASE_URL to https://YOUR-PROJECT.supabase.co (no /rest/v1 at the end).`);
+  }
+  if (res.status === 401 || res.status === 403) {
+    throw new Error(`Supabase key was rejected. In Vercel use the secret key (sb_secret_… or legacy service_role), not the publishable key.`);
+  }
   throw new Error(`Supabase ${what} failed (${res.status}): ${body.slice(0, 300)}`);
 }
 
