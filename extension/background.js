@@ -5,6 +5,7 @@
 
 const DEFAULTS = {
   serverUrl: "http://127.0.0.1:8787",
+  token: "",
   paused: false,
   idleSeconds: 120,
   excluded: ["mail.google.com", "accounts.google.com", "web.whatsapp.com", "bank"],
@@ -84,7 +85,7 @@ async function flush() {
   try {
     const res = await fetch(`${cfg.serverUrl}/api/activity`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}) },
       body: JSON.stringify({ segments: queue }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

@@ -1,5 +1,5 @@
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.VERCEL) return;
   const { isConnected, syncAll } = await import("./lib/server/google");
   const { sendMissedReminders } = await import("./lib/server/notify");
   const tick = async () => {

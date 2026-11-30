@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Permission-based activity tracking and one-click job/course capture for Daymark.",
   "permissions": ["tabs", "storage", "alarms", "idle", "activeTab", "scripting"],
-  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*", "https://*.vercel.app/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_popup": "popup.html", "default_title": "Daymark" },
   "icons": { "128": "icon.png" }

@@ -6,16 +6,17 @@ import { newApp, withStatus } from "../career";
 import { guessArea, parseJobEmail } from "../classify";
 import { nowIso, todayStr } from "../dates";
 import type { AppStatus, CalEvent } from "../types";
+import { cloudEnabled, getDoc, putDoc } from "./cloud";
+import { secretKey } from "./secret";
 import { DATA_DIR, mutate } from "./store";
 
 /**
- * Google (Gmail + Calendar) via the user's own OAuth "Desktop app" client.
- * Read-only scopes; tokens are encrypted at rest in data/google.json and never leave this machine.
+ * Google (Gmail + Calendar) via the user's own OAuth client.
+ * Read-only scopes; tokens are encrypted at rest (data/google.json locally, the Supabase row when deployed).
  */
 export const SCOPES = ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/calendar.readonly", "openid", "email"];
 
 const FILE = path.join(DATA_DIR, "google.json");
-const KEY_FILE = path.join(DATA_DIR, ".secret");
 
 export interface EmailLogEntry {
   id: string;
@@ -37,6 +38,8 @@ interface GoogleState {
   lastError?: string;
   processed: string[];
   log: EmailLogEntry[];
+  /** In-flight OAuth sign-in; kept in storage because the callback may hit another server instance. */
+  pending?: { state: string; verifier: string; redirectUri: string; at: number };
 }
 
 interface Tokens {
@@ -45,20 +48,11 @@ interface Tokens {
   expiresAt: number;
 }
 
-const g = globalThis as unknown as { __dmGooglePending?: Map<string, { verifier: string; redirectUri: string; at: number }>; __dmGoogleSyncing?: Promise<unknown> };
+const g = globalThis as unknown as { __dmGoogleSyncing?: Promise<unknown> };
 
 /* ---------- storage ---------- */
 
-async function key(): Promise<Buffer> {
-  try {
-    return Buffer.from(await fs.readFile(/*turbopackIgnore: true*/ KEY_FILE, "utf8"), "base64");
-  } catch {
-    const k = randomBytes(32);
-    await fs.mkdir(/*turbopackIgnore: true*/ DATA_DIR, { recursive: true });
-    await fs.writeFile(/*turbopackIgnore: true*/ KEY_FILE, k.toString("base64"), { mode: 0o600 });
-    return k;
-  }
-}
+const key = secretKey;
 
 async function encrypt(data: unknown): Promise<string> {
   const iv = randomBytes(12);
@@ -75,6 +69,7 @@ async function decrypt<T>(blob: string): Promise<T> {
 }
 
 async function load(): Promise<GoogleState> {
+  if (cloudEnabled) return { processed: [], log: [], ...(await getDoc<Partial<GoogleState>>("google"))?.data };
   try {
     const s = JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ FILE, "utf8")) as Partial<GoogleState>;
     return { processed: [], log: [], ...s };
@@ -84,6 +79,10 @@ async function load(): Promise<GoogleState> {
 }
 
 async function save(s: GoogleState) {
+  if (cloudEnabled) {
+    for (let i = 0; i < 4; i++) if (await putDoc("google", s, (await getDoc("google"))?.version ?? null)) return;
+    throw new Error("Couldn't save Google connection state.");
+  }
   await fs.mkdir(/*turbopackIgnore: true*/ DATA_DIR, { recursive: true });
   await fs.writeFile(/*turbopackIgnore: true*/ FILE, JSON.stringify(s, null, 2), { encoding: "utf8", mode: 0o600 });
 }
@@ -117,12 +116,12 @@ export async function setConfig(clientId: string, clientSecret: string) {
 /* ---------- OAuth ---------- */
 
 export async function authUrl(redirectUri: string): Promise<string> {
-  const { clientId } = creds(await load());
+  const s = await load();
+  const { clientId } = creds(s);
   if (!clientId) throw new Error("Add your Google OAuth client ID in Settings first.");
   const state = randomBytes(16).toString("hex");
   const verifier = randomBytes(32).toString("base64url");
-  g.__dmGooglePending ??= new Map();
-  g.__dmGooglePending.set(state, { verifier, redirectUri, at: Date.now() });
+  await save({ ...s, pending: { state, verifier, redirectUri, at: Date.now() } });
   const p = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -146,10 +145,10 @@ async function tokenRequest(body: Record<string, string>) {
 }
 
 export async function handleCallback(code: string, state: string) {
-  const pending = g.__dmGooglePending?.get(state);
-  if (!pending || Date.now() - pending.at > 10 * 60_000) throw new Error("This sign-in link expired. Start again from Settings.");
-  g.__dmGooglePending!.delete(state);
   const s = await load();
+  const pending = s.pending;
+  if (!pending || pending.state !== state || Date.now() - pending.at > 10 * 60_000) throw new Error("This sign-in link expired. Start again from Settings.");
+  s.pending = undefined;
   const { clientId, clientSecret } = creds(s);
   const data = await tokenRequest({ code, client_id: clientId!, client_secret: clientSecret!, redirect_uri: pending.redirectUri, grant_type: "authorization_code", code_verifier: pending.verifier });
   if (!data.refresh_token) throw new Error("Google didn't return a refresh token. Remove Daymark's access at myaccount.google.com/permissions and try again.");

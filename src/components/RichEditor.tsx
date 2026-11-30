@@ -41,7 +41,23 @@ const HIGHLIGHTS = [
   { name: "Pink", color: "#fbcfe8" },
 ];
 
+/** Vercel rejects request bodies over 4.5 MB, so bigger files go straight to storage when deployed. */
+const DIRECT_LIMIT = 4 * 1024 * 1024;
+
 export async function uploadFile(file: Blob, filename = "file"): Promise<string> {
+  if (file.size > DIRECT_LIMIT) {
+    const res = await fetch("/api/uploads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: file.type, size: file.size, name: filename }) });
+    const plan = (await res.json()) as { direct?: boolean; uploadUrl?: string; url?: string; error?: string };
+    if (!res.ok) throw new Error(plan.error ?? "Upload failed");
+    if (plan.direct && plan.uploadUrl && plan.url) {
+      const form = new FormData();
+      form.append("cacheControl", "31536000");
+      form.append("", file, filename);
+      const put = await fetch(plan.uploadUrl, { method: "PUT", body: form });
+      if (!put.ok) throw new Error(`Upload failed (${put.status})`);
+      return plan.url;
+    }
+  }
   const body = new FormData();
   body.append("file", file, filename);
   const res = await fetch("/api/uploads", { method: "POST", body });

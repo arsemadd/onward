@@ -3,10 +3,11 @@ import { promises as fs } from "fs";
 import path from "path";
 import { emptyDB, seedDB } from "../seed";
 import type { DB } from "../types";
+import { cloudEnabled, getDoc, putDoc } from "./cloud";
 
 /**
- * Single-user JSON store. Every read/write goes through this module so it can be
- * replaced by a Supabase adapter without touching routes or UI.
+ * Single-user store: a JSON file on this PC, or one Supabase row when deployed
+ * (SUPABASE_URL is set). Every read/write goes through this module.
  */
 export const DATA_DIR = path.join(process.cwd(), "data");
 const FILE = process.env.DAYMARK_DATA_FILE ?? process.env.LIFE_OS_DATA_FILE ?? path.join(DATA_DIR, "daymark.json");
@@ -48,7 +49,25 @@ async function write(db: DB) {
   }
 }
 
+/* Serverless instances don't share memory, so in cloud mode every request reads the
+   latest copy and writes are retried if another instance saved first. */
+async function cloudRead(): Promise<{ db: DB; version: number | null }> {
+  const doc = await getDoc<Partial<DB>>("db");
+  return doc ? { db: normalize(doc.data), version: doc.version } : { db: emptyDB(), version: null };
+}
+
+async function cloudMutate<R>(fn: (db: DB) => R): Promise<R> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const { db, version } = await cloudRead();
+    const result = fn(db);
+    if (await putDoc("db", db, version)) return result;
+    await new Promise((r) => setTimeout(r, 40 + Math.random() * 120 * (attempt + 1)));
+  }
+  throw new Error("Couldn't save: too many simultaneous changes. Try again.");
+}
+
 export async function readDB(): Promise<DB> {
+  if (cloudEnabled) return (await cloudRead()).db;
   if (g.__daymarkCache) return g.__daymarkCache;
   try {
     g.__daymarkCache = normalize(JSON.parse(await readRaw()));
@@ -61,6 +80,7 @@ export async function readDB(): Promise<DB> {
 }
 
 export function mutate<R>(fn: (db: DB) => R): Promise<R> {
+  if (cloudEnabled) return cloudMutate(fn);
   const run = async () => {
     const db = await readDB();
     const result = fn(db);

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Download, Moon, Sun, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Download, LogOut, Moon, Sun, Upload } from "lucide-react";
 import { useAppUI } from "@/components/AppUI";
 import { GoogleSettings } from "@/components/GmailCard";
 import { useDB } from "@/components/StoreProvider";
@@ -22,6 +22,16 @@ export default function SettingsPage() {
   const { db, upsert, remove, updateSettings, replaceAll } = useDB();
   const s = db.settings;
   const { theme, toggleTheme } = useAppUI();
+  const [me, setMe] = useState<{ auth: boolean; cloud: boolean; email: string | null } | null>(null);
+  useEffect(() => {
+    fetch("/api/auth/me").then((r) => r.json()).then(setMe).catch(() => undefined);
+  }, []);
+
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- an API route that redirects to Google, not a page
+    window.location.href = `${window.location.origin}/api/auth/login`;
+  }
   const [msg, setMsg] = useState(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.get("google") === "connected") return "Google connected. Your first Gmail and Calendar sync is running.";
@@ -61,7 +71,11 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="Targets, integrations and your data. Everything is stored locally on this PC." />
+      <PageHeader
+        title="Settings"
+        subtitle={me?.cloud ? "Targets, integrations and your data. Stored in your private Supabase project." : "Targets, integrations and your data. Everything is stored locally on this PC."}
+        actions={me?.auth && me.email ? <div className="flex items-center gap-2 text-sm text-muted"><span className="hidden sm:inline">{me.email}</span><Button onClick={signOut}><LogOut size={14} /> Sign out</Button></div> : undefined}
+      />
       {msg && <div className={cx("mb-4 rounded-2xl px-4 py-2.5 text-sm", msg.startsWith("Google:") ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent")}>{msg}</div>}
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -139,7 +153,9 @@ export default function SettingsPage() {
             <Button variant="danger" onClick={() => reset("seed")}>Reset to starter</Button>
             <Button variant="danger" onClick={() => reset("empty")}>Delete everything</Button>
           </div>
-          <p className="mt-3 text-xs text-muted">Data lives in <code>data/daymark.json</code> in the project folder. Back it up, or export regularly.</p>
+          <p className="mt-3 text-xs text-muted">
+            {me?.cloud ? "Data lives in your Supabase project (database + private file storage), reachable only after signing in. Export regularly for an offline copy." : <>Data lives in <code>data/daymark.json</code> in the project folder. Back it up, or export regularly.</>}
+          </p>
         </Card>
       </div>
     </>

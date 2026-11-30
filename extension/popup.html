@@ -55,7 +55,9 @@
       <label for="excluded">Never track these sites (one per line, or a keyword)</label>
       <textarea id="excluded"></textarea>
       <label for="server">Daymark address</label>
-      <input id="server" />
+      <input id="server" placeholder="https://your-daymark.vercel.app" />
+      <label for="token">Access token (live site only)</label>
+      <input id="token" type="password" placeholder="DAYMARK_EXTENSION_TOKEN from Vercel" />
       <div class="row" style="margin-top: 8px">
         <button id="save" class="grow">Save settings</button>
         <button id="open">Open Daymark</button>

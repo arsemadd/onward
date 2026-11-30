@@ -17,6 +17,11 @@ interface StoreValue {
 
 const StoreContext = createContext<StoreValue | null>(null);
 
+function signIn() {
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- an API route that redirects to Google, not a page
+  window.location.href = `${window.location.origin}/api/auth/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+}
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [db, setDb] = useState<DB | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +32,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (pending.current > 0) return;
     try {
       const res = await fetch("/api/db", { cache: "no-store" });
+      if (res.status === 401) return signIn();
       if (!res.ok) throw new Error(`Failed to load data (${res.status})`);
       setDb(await res.json());
       setError(null);
@@ -34,6 +40,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setError((e as Error).message);
     }
   }, []);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const googleSync = () =>
+      fetch("/api/google/sync", { method: "POST" })
+        .then((r) => {
+          if (r.ok) return refresh();
+        })
+        .catch(() => undefined);
+    fetch("/api/auth/me")
+      .then((r) => r.json() as Promise<{ cloud?: boolean }>)
+      .then(({ cloud }) => {
+        if (!cloud) return;
+        setTimeout(googleSync, 5_000);
+        timer = setInterval(googleSync, 15 * 60_000);
+      })
+      .catch(() => undefined);
+    return () => clearInterval(timer);
+  }, [refresh]);
 
   useEffect(() => {
     const sync = () => {
@@ -54,6 +79,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     pending.current++;
     try {
       const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json" } });
+      if (res.status === 401) throw new Error("Signed out — your last change wasn't saved. Sign in again.");
       if (!res.ok) throw new Error(`Save failed (${res.status})`);
     } catch (e) {
       setError((e as Error).message);

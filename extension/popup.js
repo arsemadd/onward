@@ -1,5 +1,6 @@
 const DEFAULTS = {
   serverUrl: "http://127.0.0.1:8787",
+  token: "",
   paused: false,
   idleSeconds: 120,
   excluded: ["mail.google.com", "accounts.google.com", "web.whatsapp.com", "bank"],
@@ -44,6 +45,7 @@ async function render() {
   $("error").textContent = lastError || "";
   $("excluded").value = cfg.excluded.join("\n");
   $("server").value = cfg.serverUrl;
+  $("token").value = cfg.token;
   $("pageTitle").textContent = tab?.title || "";
 }
 
@@ -60,7 +62,7 @@ async function capture(kind) {
   try {
     const res = await fetch(`${cfg.serverUrl}/api/capture`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}) },
       body: JSON.stringify({ kind, url: tab.url, title: tab.title, ...extra }),
     });
     const data = await res.json();
@@ -85,7 +87,8 @@ $("toggle").addEventListener("click", async () => {
 $("save").addEventListener("click", async () => {
   const excluded = $("excluded").value.split("\n").map((s) => s.trim().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "")).filter(Boolean);
   const serverUrl = $("server").value.trim().replace(/\/$/, "") || DEFAULTS.serverUrl;
-  await chrome.storage.local.set({ excluded, serverUrl });
+  const token = $("token").value.trim();
+  await chrome.storage.local.set({ excluded, serverUrl, token });
   await chrome.runtime.sendMessage({ type: "config-changed" });
   await chrome.runtime.sendMessage({ type: "flush-now" });
   render();

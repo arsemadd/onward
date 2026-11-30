@@ -128,7 +128,7 @@ export function GoogleSettings() {
               <li>Open <a className="text-accent hover:underline" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Google Cloud Console → Credentials <ExternalLink size={11} className="inline" /></a> (create a project if asked).</li>
               <li>Enable the <b>Gmail API</b> and <b>Google Calendar API</b> under “APIs & Services → Library”.</li>
               <li>On the OAuth consent screen choose <b>External</b>, and add your own Gmail address as a <b>test user</b>.</li>
-              <li>Create credentials → <b>OAuth client ID</b> → application type <b>Desktop app</b>. Paste the ID and secret below.</li>
+              <li>Create credentials → <b>OAuth client ID</b> → application type <b>Desktop app</b> (for the live site use <b>Web application</b> and set it in Vercel instead). Paste the ID and secret below.</li>
             </ol>
             <div className="grid gap-3 sm:grid-cols-2">
               <Label text="Client ID"><Input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="…apps.googleusercontent.com" /></Label>
