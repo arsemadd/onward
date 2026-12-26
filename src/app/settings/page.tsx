@@ -50,7 +50,7 @@ export default function SettingsPage() {
     const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `daymark-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `onward-export-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
   }
 
@@ -90,7 +90,7 @@ export default function SettingsPage() {
             <Segmented value={theme} onChange={(v) => v !== theme && toggleTheme()} options={[{ value: "light", label: <span className="flex items-center gap-1.5"><Sun size={13} /> Light</span> }, { value: "dark", label: <span className="flex items-center gap-1.5"><Moon size={13} /> Dark</span> }]} />
           </div>
           <div className="mt-4 rounded-2xl bg-surface-2 p-4 text-sm text-ink-2">
-            Daymark starts quietly when you sign in to Windows and opens in its own window from the <b>Daymark</b> desktop shortcut. To reinstall or remove the shortcuts, run <code>scripts\install-windows.ps1</code> (add <code>-Uninstall</code> to remove).
+            Onward starts quietly when you sign in to Windows and opens in its own window from the <b>Onward</b> desktop shortcut. To reinstall or remove the shortcuts, run <code>scripts\install-windows.ps1</code> (add <code>-Uninstall</code> to remove).
           </div>
         </Card>
         <Card title="Profile & targets">
@@ -128,8 +128,8 @@ export default function SettingsPage() {
             <div className="mb-1 font-medium">Install the Chrome extension</div>
             <ol className="list-inside list-decimal space-y-0.5">
               <li>Open <code>chrome://extensions</code> and enable <b>Developer mode</b>.</li>
-              <li>Click <b>Load unpacked</b> and choose the <code>extension</code> folder inside the Daymark project.</li>
-              <li>Pin <b>Daymark</b>. Use its popup to pause tracking, exclude sites, or capture the current page.</li>
+              <li>Click <b>Load unpacked</b> and choose the <code>extension</code> folder inside the Onward project.</li>
+              <li>Pin <b>Onward</b>. Use its popup to pause tracking, exclude sites, or capture the current page.</li>
             </ol>
           </div>
         </Card>

@@ -151,7 +151,7 @@ export async function handleCallback(code: string, state: string) {
   s.pending = undefined;
   const { clientId, clientSecret } = creds(s);
   const data = await tokenRequest({ code, client_id: clientId!, client_secret: clientSecret!, redirect_uri: pending.redirectUri, grant_type: "authorization_code", code_verifier: pending.verifier });
-  if (!data.refresh_token) throw new Error("Google didn't return a refresh token. Remove Daymark's access at myaccount.google.com/permissions and try again.");
+  if (!data.refresh_token) throw new Error("Google didn't return a refresh token. Remove Onward's access at myaccount.google.com/permissions and try again.");
   const tokens: Tokens = { refresh: data.refresh_token, access: data.access_token!, expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000 };
   await save({ ...s, tokens: await encrypt(tokens), email: await accountEmail(tokens.access), connectedAt: nowIso(), lastError: undefined });
 }

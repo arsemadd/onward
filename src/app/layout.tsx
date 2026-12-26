@@ -15,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Daymark",
+  title: "Onward",
   description: "Make room for what matters.",
-  applicationName: "Daymark",
+  applicationName: "Onward",
 };
 
 export const viewport: Viewport = {

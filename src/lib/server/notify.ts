@@ -23,7 +23,7 @@ function showToast(title: string, body: string, url: string): Promise<boolean> {
       ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", TOAST_SCRIPT],
       { env: { ...process.env, DM_TITLE: title, DM_BODY: body, DM_URL: url, DM_APP: APP_ID }, windowsHide: true, timeout: 15_000 },
       (err) => {
-        if (err) console.warn("[daymark] reminder toast failed:", err.message);
+        if (err) console.warn("[onward] reminder toast failed:", err.message);
         resolve(!err);
       },
     );
@@ -31,7 +31,7 @@ function showToast(title: string, body: string, url: string): Promise<boolean> {
 }
 
 /**
- * Backup for when the Daymark window is closed: the open app sends reminders itself within ~20s,
+ * Backup for when the Onward window is closed: the open app sends reminders itself within ~20s,
  * so anything still unsent after the grace period is delivered as a Windows notification.
  */
 export async function sendMissedReminders(port: string) {

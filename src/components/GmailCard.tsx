@@ -52,7 +52,7 @@ export function useGoogle() {
   };
 
   const disconnect = async () => {
-    if (!confirm("Disconnect Google? Daymark revokes its access and removes synced calendar events. Applications stay.")) return;
+    if (!confirm("Disconnect Google? Onward revokes its access and removes synced calendar events. Applications stay.")) return;
     const res = await fetch("/api/google", { method: "DELETE" });
     if (res.ok) setStatus(await res.json());
     await refresh();
@@ -71,7 +71,7 @@ export function GmailCard() {
     <Card title="From Gmail" icon={<Mail size={16} />} action={status?.connected && <Button size="sm" variant="ghost" onClick={sync} disabled={busy}><RefreshCw size={13} className={busy ? "animate-spin" : ""} /> Sync</Button>}>
       {!status ? <div className="h-16" /> : !status.connected ? (
         <div className="space-y-3 text-sm text-ink-2">
-          <p>Connect Gmail and Daymark reads job-related emails (confirmations, interview invites, rejections, offers) and updates your pipeline automatically.</p>
+          <p>Connect Gmail and Onward reads job-related emails (confirmations, interview invites, rejections, offers) and updates your pipeline automatically.</p>
           <Link href="/settings#google"><Button variant="soft"><Mail size={14} /> Connect Gmail</Button></Link>
         </div>
       ) : status.log.length === 0 ? (
@@ -119,7 +119,7 @@ export function GoogleSettings() {
               <Button variant="danger" onClick={disconnect}><Unplug size={14} /> Disconnect</Button>
             </div>
             <p className="text-xs text-muted">
-              <CalendarDays size={12} className="mr-1 inline" />Calendar events from the last week to 30 days ahead appear on Today. From Gmail, Daymark only keeps the subject line and sender of job emails it acts on — never message bodies.
+              <CalendarDays size={12} className="mr-1 inline" />Calendar events from the last week to 30 days ahead appear on Today. From Gmail, Onward only keeps the subject line and sender of job emails it acts on — never message bodies.
             </p>
           </>
         ) : !status.configured || editing ? (
@@ -138,7 +138,7 @@ export function GoogleSettings() {
               <Button variant="primary" disabled={!clientId || !secret} onClick={async () => { if (await saveConfig(clientId, secret)) { setEditing(false); setSecret(""); } }}>Save</Button>
               {editing && <Button variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>}
             </div>
-            <p className="text-xs text-muted">The client stays on this PC (in Daymark&rsquo;s data folder). Your Google password is never seen by Daymark.</p>
+            <p className="text-xs text-muted">The client stays on this PC (in Onward&rsquo;s data folder). Your Google password is never seen by Onward.</p>
           </>
         ) : (
           <>

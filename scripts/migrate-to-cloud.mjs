@@ -1,4 +1,4 @@
-// Copies this PC's Daymark data (data/daymark.json + data/uploads) into Supabase.
+// Copies this PC's Onward data (data/daymark.json + data/uploads) into Supabase.
 //
 //   node scripts/migrate-to-cloud.mjs            first run (refuses to overwrite live data)
 //   node scripts/migrate-to-cloud.mjs --force    replace live data with this PC's copy

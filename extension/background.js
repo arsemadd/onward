@@ -1,4 +1,4 @@
-// Daymark activity tracker.
+// Onward activity tracker.
 // Records only: domain, page title (optional, server setting), start and end time of the
 // active tab while Chrome is focused and you are not idle. Never page contents.
 // Incognito tabs, non-http(s) pages and excluded domains are never recorded.
@@ -92,7 +92,7 @@ async function flush() {
     const { queue: latest = [] } = await chrome.storage.local.get("queue");
     await chrome.storage.local.set({ queue: latest.slice(queue.length), lastSync: Date.now(), lastError: null });
   } catch (err) {
-    await chrome.storage.local.set({ lastError: `Can't reach Daymark at ${cfg.serverUrl} (${err.message}). Activity is queued.` });
+    await chrome.storage.local.set({ lastError: `Can't reach Onward at ${cfg.serverUrl} (${err.message}). Activity is queued.` });
   }
 }
 

@@ -2,7 +2,7 @@
 
 import { AREAS, type Area } from "@/lib/types";
 
-/* Daymark design system.
+/* Onward design system.
    Spacing: cards p-5 (sm:p-6), grid gaps gap-4/gap-5, radius rounded-3xl for cards,
    rounded-xl for controls, rounded-full for pills.
    Type: page title 26–28px semibold, card title 15px semibold, body 14px, meta 12px. */

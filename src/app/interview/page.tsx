@@ -115,7 +115,7 @@ function NewPrepDialog({ fromApp, onClose, onCreated }: { fromApp?: Application;
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-ink">Prepare for an interview</h2>
-            <p className="text-sm text-muted">Paste the job post. Daymark analyses it on your device and builds a question plan.</p>
+            <p className="text-sm text-muted">Paste the job post. Onward analyses it on your device and builds a question plan.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-sunken"><X size={18} /></button>
         </div>
@@ -640,7 +640,7 @@ function InterviewInner() {
         <div className="rounded-3xl border border-dashed border-line px-6 py-16 text-center">
           <div className="text-4xl">🎤</div>
           <div className="mt-3 font-medium text-ink">No interview preps yet</div>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Paste a job post and Daymark suggests the questions it&rsquo;s likely to raise, the skills to emphasise and questions to ask back.</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Paste a job post and Onward suggests the questions it&rsquo;s likely to raise, the skills to emphasise and questions to ask back.</p>
           <Button className="mt-4" variant="primary" onClick={() => setCreating(true)}><Plus size={14} /> New prep</Button>
         </div>
       ) : (

@@ -1,6 +1,6 @@
-' Runs daymark.ps1 without flashing a console window. Extra arguments are passed through.
+' Runs onward.ps1 without flashing a console window. Extra arguments are passed through.
 Set fso = CreateObject("Scripting.FileSystemObject")
-script = fso.BuildPath(fso.GetParentFolderName(WScript.ScriptFullName), "daymark.ps1")
+script = fso.BuildPath(fso.GetParentFolderName(WScript.ScriptFullName), "onward.ps1")
 args = ""
 For Each a In WScript.Arguments
   args = args & " " & a

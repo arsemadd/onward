@@ -40,7 +40,7 @@ export function FocusMode() {
     <div className="fixed inset-0 z-[60] flex flex-col bg-black text-white animate-in">
       <div className="flex items-center justify-between px-6 py-5 sm:px-10">
         <div className="flex items-center gap-2 text-sm text-white/50">
-          <BrandMark size={22} /> daymark
+          <BrandMark size={22} /> onward
         </div>
         <div className="flex items-center gap-4 text-xs text-white/40">
           {timer.distractions > 0 && <span>{timer.distractions} distraction{timer.distractions === 1 ? "" : "s"} logged</span>}

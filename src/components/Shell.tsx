@@ -90,7 +90,7 @@ function DesktopNotifier() {
 
     const show = (title: string, body: string | undefined, tag: string, href: string, sticky = false) => {
       if (!canNotify()) return;
-      const n = new Notification(title, { body, tag, icon: "/daymark-192.png", requireInteraction: sticky });
+      const n = new Notification(title, { body, tag, icon: "/onward-192.png", requireInteraction: sticky });
       n.onclick = () => {
         window.focus();
         latest.current.router.push(href);

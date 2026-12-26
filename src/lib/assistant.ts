@@ -143,7 +143,7 @@ export function aiContext(db: DB, today: string) {
   };
 }
 
-export const SYSTEM_PROMPT = `You are the assistant inside "Daymark", a single user's personal life operating system.
+export const SYSTEM_PROMPT = `You are the assistant inside "Onward", a single user's personal life operating system.
 Your jobs: personal planner, activity analyst, goal evaluator, learning advisor and accountability partner.
 Rules:
 - Ground every statement in the JSON context provided. If data is missing, say so and suggest what to track.

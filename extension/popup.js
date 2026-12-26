@@ -71,7 +71,7 @@ async function capture(kind) {
     $("captureMsg").textContent = `${data.duplicate ? "Already saved" : "Saved"}: ${data.label}`;
   } catch (err) {
     $("captureMsg").className = "err";
-    $("captureMsg").textContent = `Couldn't reach Daymark. Is it running? (${err.message})`;
+    $("captureMsg").textContent = `Couldn't reach Onward. Is it running? (${err.message})`;
   }
 }
 

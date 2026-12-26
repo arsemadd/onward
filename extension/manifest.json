@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Daymark",
+  "name": "Onward",
   "version": "0.1.0",
-  "description": "Permission-based activity tracking and one-click job/course capture for Daymark.",
+  "description": "Permission-based activity tracking and one-click job/course capture for Onward.",
   "permissions": ["tabs", "storage", "alarms", "idle", "activeTab", "scripting"],
   "host_permissions": ["http://127.0.0.1/*", "http://localhost/*", "https://*.vercel.app/*"],
   "background": { "service_worker": "background.js" },
-  "action": { "default_popup": "popup.html", "default_title": "Daymark" },
+  "action": { "default_popup": "popup.html", "default_title": "Onward" },
   "icons": { "128": "icon.png" }
 }

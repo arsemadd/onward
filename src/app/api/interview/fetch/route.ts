@@ -78,7 +78,7 @@ export async function POST(request: Request) {
   for (let hop = 0; hop < 4; hop++) {
     const addrs = await lookup(current.hostname, { all: true }).catch(() => []);
     if (!addrs.length || addrs.some((a) => isPrivate(a.address))) return Response.json({ error: "That address can't be fetched." }, { status: 400 });
-    res = await fetch(current, { redirect: "manual", signal: AbortSignal.timeout(12_000), headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Daymark/1.0", Accept: "text/html,application/xhtml+xml" } }).catch(() => null);
+    res = await fetch(current, { redirect: "manual", signal: AbortSignal.timeout(12_000), headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Onward/1.0", Accept: "text/html,application/xhtml+xml" } }).catch(() => null);
     if (!res) return Response.json({ error: "Couldn't reach that page." }, { status: 502 });
     const loc = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && loc) {

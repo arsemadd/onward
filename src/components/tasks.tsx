@@ -109,7 +109,7 @@ export function TaskQuickAdd({ date, goalId: fixedGoal, compact }: { date?: stri
         </Label>
       </div>
       <div className="flex items-center gap-1.5 text-xs text-muted">
-        {remindAt ? <><Bell size={12} className="text-accent" /> Daymark will remind you {describeReminder(remindAt, today)}</> : <><BellOff size={12} /> No reminder</>}
+        {remindAt ? <><Bell size={12} className="text-accent" /> Onward will remind you {describeReminder(remindAt, today)}</> : <><BellOff size={12} /> No reminder</>}
       </div>
     </form>
   );

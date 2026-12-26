@@ -40,7 +40,7 @@ function elapsedOf(t: RunningTimer, now: number) {
 }
 
 function notify(title: string, body: string) {
-  if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification(title, { body, icon: "/daymark-192.png" });
+  if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification(title, { body, icon: "/onward-192.png" });
 }
 
 function exitFullscreen() {

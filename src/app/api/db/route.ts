@@ -8,7 +8,7 @@ export async function GET() {
   try {
     return Response.json(await readDB());
   } catch (err) {
-    console.error("[daymark] /api/db", err);
+    console.error("[onward] /api/db", err);
     return Response.json({ error: (err as Error).message || "Failed to load data" }, { status: 500 });
   }
 }
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (reset === "seed") return Response.json(await replaceDB(seedDB()));
   const body = (await request.json()) as Partial<DB>;
   if (!body || typeof body !== "object" || !Array.isArray(body.goals)) {
-    return Response.json({ error: "Not a Daymark export" }, { status: 400 });
+    return Response.json({ error: "Not an Onward export" }, { status: 400 });
   }
   return Response.json(await replaceDB(body));
 }

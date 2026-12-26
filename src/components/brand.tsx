@@ -1,7 +1,7 @@
-export const APP_NAME = "Daymark";
+export const APP_NAME = "Onward";
 export const TAGLINE = "Make room for what matters.";
 
-/** The Daymark compass mark. Mirrors public/daymark-*.png. */
+/** The Onward compass mark. Mirrors public/onward-*.png. */
 export function BrandMark({ size = 32, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" className={className} aria-label={APP_NAME} role="img">
@@ -19,7 +19,7 @@ export function Wordmark({ compact }: { compact?: boolean }) {
     <div className="flex items-center gap-2.5">
       <BrandMark size={compact ? 28 : 34} />
       <div className="leading-tight">
-        <div className="text-[17px] font-semibold tracking-tight text-ink">daymark</div>
+        <div className="text-[17px] font-semibold tracking-tight text-ink">onward</div>
         {!compact && <div className="text-[11px] text-muted">{TAGLINE}</div>}
       </div>
     </div>

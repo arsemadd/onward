@@ -1,8 +1,8 @@
-# Renders the Daymark compass icon at every size the app, PWA, extension and Windows shortcut need.
+# Renders the Onward compass icon at every size the app, PWA, extension and Windows shortcut need.
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent $PSScriptRoot
 
-function New-DaymarkIcon([int]$size) {
+function New-OnwardIcon([int]$size) {
   $bmp = New-Object System.Drawing.Bitmap $size, $size
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.SmoothingMode = 'AntiAlias'
@@ -43,7 +43,7 @@ function Get-PngBytes($bmp) {
 
 # ICO with embedded PNG frames (supported since Windows Vista).
 function Save-Ico([int[]]$sizes, $file) {
-  $frames = foreach ($sz in $sizes) { ,(Get-PngBytes (New-DaymarkIcon $sz)) }
+  $frames = foreach ($sz in $sizes) { ,(Get-PngBytes (New-OnwardIcon $sz)) }
   $fs = [System.IO.File]::Create($file)
   $bw = New-Object System.IO.BinaryWriter $fs
   $bw.Write([UInt16]0); $bw.Write([UInt16]1); $bw.Write([UInt16]$sizes.Count)
@@ -58,10 +58,10 @@ function Save-Ico([int[]]$sizes, $file) {
   $bw.Close()
 }
 
-Save-Png (New-DaymarkIcon 512) "$root\public\daymark-512.png"
-Save-Png (New-DaymarkIcon 192) "$root\public\daymark-192.png"
-Save-Png (New-DaymarkIcon 180) "$root\src\app\apple-icon.png"
-Save-Png (New-DaymarkIcon 128) "$root\extension\icon.png"
-Save-Ico @(16, 32, 48, 64, 256) "$root\public\daymark.ico"
+Save-Png (New-OnwardIcon 512) "$root\public\onward-512.png"
+Save-Png (New-OnwardIcon 192) "$root\public\onward-192.png"
+Save-Png (New-OnwardIcon 180) "$root\src\app\apple-icon.png"
+Save-Png (New-OnwardIcon 128) "$root\extension\icon.png"
+Save-Ico @(16, 32, 48, 64, 256) "$root\public\onward.ico"
 Save-Ico @(16, 32, 48) "$root\src\app\favicon.ico"
 Write-Output "Icons written"

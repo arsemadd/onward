@@ -9,7 +9,7 @@ const AppRoot = dynamic(() => import("./AppRoot").then((m) => m.AppRoot), {
   loading: () => (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 text-muted">
       <BrandMark size={48} />
-      <span className="text-sm">Opening Daymark…</span>
+      <span className="text-sm">Opening Onward…</span>
     </div>
   ),
 });

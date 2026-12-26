@@ -1,4 +1,4 @@
-/** Builds a fictional Daymark dataset for public marketing screenshots. Never touches data/daymark.json. */
+/** Builds a fictional Onward dataset for public marketing screenshots. Never touches data/daymark.json. */
 import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 

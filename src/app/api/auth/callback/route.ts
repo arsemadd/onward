@@ -5,7 +5,7 @@ import { appOrigin } from "@/lib/server/http";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function page(title: string, message: string, status: number) {
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daymark</title>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Onward</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f3ef;font:15px/1.5 system-ui,"Segoe UI",sans-serif;color:#1c1917}
 main{max-width:380px;padding:32px;border-radius:24px;background:#fff;box-shadow:0 1px 3px #0001;text-align:center}h1{font-size:19px;margin:0 0 8px}p{color:#78716c;margin:0 0 20px}
 a{display:inline-block;padding:10px 18px;border-radius:999px;background:#2f7a62;color:#fff;text-decoration:none;font-weight:500}</style></head>
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   const user = (await info.json().catch(() => ({}))) as { email?: string; email_verified?: boolean };
   const email = user.email?.toLowerCase();
   if (!email || user.email_verified === false || !allowedEmails.includes(email)) {
-    return page("Not allowed", `${user.email ?? "This account"} can't open this Daymark. Sign in with the owner's Google account.`, 403);
+    return page("Not allowed", `${user.email ?? "This account"} can't open this Onward. Sign in with the owner's Google account.`, 403);
   }
 
   const session = await seal({ email, exp: Date.now() + SESSION_DAYS * 86_400_000 });

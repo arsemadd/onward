@@ -140,7 +140,7 @@ function SavedJobDialog({ onClose }: { onClose: () => void }) {
             <Label text="Reminder"><ReminderPicker date={applyBy || undefined} preset={preset} onPreset={setChosenPreset} custom={customValue} onCustom={setCustom} /></Label>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted">
-            {remindAt ? <><Bell size={12} className="text-accent" /> Daymark will remind you {describeReminder(remindAt, today)}</> : "No reminder"}
+            {remindAt ? <><Bell size={12} className="text-accent" /> Onward will remind you {describeReminder(remindAt, today)}</> : "No reminder"}
           </div>
           <Label text="Notes (optional)"><Textarea placeholder="Why it's a fit, who to contact, salary range…" value={notes} onChange={(e) => setNotes(e.target.value)} /></Label>
         </div>
@@ -226,7 +226,7 @@ function AppliedDialog({ from, onClose }: { from?: Application; onClose: () => v
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-ink">{from ? "Mark as applied" : "Log an application"}</h2>
-            <p className="text-sm text-muted">{from ? "Confirm the details — Daymark will track follow-ups from here." : "For applications that didn't send a confirmation email."}</p>
+            <p className="text-sm text-muted">{from ? "Confirm the details — Onward will track follow-ups from here." : "For applications that didn't send a confirmation email."}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-sunken"><X size={18} /></button>
         </div>

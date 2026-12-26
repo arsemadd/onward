@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Sign in · Daymark",
-  description: "Sign in to Daymark — your Life OS for today, career, notes and interview prep.",
+  title: "Sign in · Onward",
+  description: "Sign in to Onward — your Life OS for today, career, notes and interview prep.",
 };
 
 /** Force light styling on the marketing login page (portfolio-first). */

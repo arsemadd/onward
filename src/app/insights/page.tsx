@@ -162,7 +162,7 @@ export default function InsightsPage() {
         </Card>
 
         <Card title="Time & focus breakdown" className="lg:col-span-2" action={<span className="text-xs text-faint">{lastSeen ? `Extension synced ${new Date(lastSeen).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "Browser extension not connected"}</span>}>
-          {w.byCategory.length === 0 ? <Empty>Install the Daymark Chrome extension (see Settings) to compare browsing time week over week.</Empty> : (
+          {w.byCategory.length === 0 ? <Empty>Install the Onward Chrome extension (see Settings) to compare browsing time week over week.</Empty> : (
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted"><th className="pb-2 font-medium">Category</th><th className="pb-2 text-right font-medium">This week</th><th className="pb-2 text-right font-medium">Last week</th><th className="pb-2 text-right font-medium">Change</th></tr>
@@ -181,7 +181,7 @@ export default function InsightsPage() {
           )}
         </Card>
 
-        <Card title="Patterns Daymark noticed" className="lg:col-span-3">
+        <Card title="Patterns Onward noticed" className="lg:col-span-3">
           {all.length === 0 ? <Empty>Patterns emerge after a week of focus sessions, routines and tasks.</Empty> : (
             <div className="grid gap-3 md:grid-cols-2">
               {all.map((i) => (

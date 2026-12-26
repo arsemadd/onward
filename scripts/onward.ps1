@@ -1,5 +1,5 @@
-# Starts the Daymark server in the background (if it isn't already running) and opens
-# Daymark in its own app window. Used by the Desktop and Startup shortcuts.
+# Starts the Onward server in the background (if it isn't already running) and opens
+# Onward in its own app window. Used by the Desktop and Startup shortcuts.
 param(
   [switch]$NoWindow,
   [int]$Port = 8787
@@ -28,13 +28,13 @@ function Test-BuildStale {
 if (-not (Test-Listening)) {
   Push-Location $root
   try {
-    "[$(Get-Date -Format s)] Starting Daymark" | Out-File -FilePath $log -Encoding utf8
+    "[$(Get-Date -Format s)] Starting Onward" | Out-File -FilePath $log -Encoding utf8
     if (-not (Test-Path (Join-Path $root 'node_modules'))) {
       & cmd.exe /c "npm install >> `"$log`" 2>&1"
     }
     if (Test-BuildStale) {
       & cmd.exe /c "npm run build >> `"$log`" 2>&1"
-      if ($LASTEXITCODE -ne 0) { throw "Daymark build failed. See $log" }
+      if ($LASTEXITCODE -ne 0) { throw "Onward build failed. See $log" }
     }
     Start-Process -FilePath 'cmd.exe' -ArgumentList "/c npm run start >> `"$log`" 2>&1" -WorkingDirectory $root -WindowStyle Hidden
   } finally {

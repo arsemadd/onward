@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * Supabase adapter used when Daymark is deployed. Talks to PostgREST and Storage over HTTP
+ * Supabase adapter used when Onward is deployed. Talks to PostgREST and Storage over HTTP
  * with the service key, so nothing here is reachable from the browser.
  */
 function projectUrl(raw?: string) {
@@ -19,7 +19,7 @@ export const cloudEnabled = Boolean(URL_ && KEY);
 export const supabaseUrl = URL_;
 
 function headers(extra: Record<string, string> = {}) {
-  return { apikey: KEY, Authorization: `Bearer ${KEY}`, "User-Agent": "DaymarkServer/1.0", ...extra };
+  return { apikey: KEY, Authorization: `Bearer ${KEY}`, "User-Agent": "OnwardServer/1.0", ...extra };
 }
 
 async function failure(res: Response, what: string): Promise<never> {

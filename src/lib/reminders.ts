@@ -94,7 +94,7 @@ export function reminderMessage(item: { task: Task } | { app: Application }): { 
   if ("task" in item) {
     const t = item.task;
     const day = t.date ? `Planned for ${fmtDate(t.date, { weekday: "long", month: "short", day: "numeric" })}` : "";
-    return { title: `Reminder: ${taskTitle(t)}`, body: [day, t.estimateMin && `${t.estimateMin} min`].filter(Boolean).join(" · ") || "From your Daymark plan", href: "/plan" };
+    return { title: `Reminder: ${taskTitle(t)}`, body: [day, t.estimateMin && `${t.estimateMin} min`].filter(Boolean).join(" · ") || "From your Onward plan", href: "/plan" };
   }
   const a = item.app;
   const name = [a.role || "Saved job", a.company].filter(Boolean).join(" · ");

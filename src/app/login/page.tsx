@@ -56,7 +56,7 @@ function LoginForm() {
           <div className="relative">
             <Link href="/" className="inline-flex items-center gap-3">
               <BrandMark size={40} />
-              <span className="font-[family-name:var(--font-login-body)] text-[22px] font-semibold tracking-tight">daymark</span>
+              <span className="font-[family-name:var(--font-login-body)] text-[22px] font-semibold tracking-tight">onward</span>
             </Link>
           </div>
 
@@ -67,8 +67,8 @@ function LoginForm() {
             </h1>
             <p className="mt-4 max-w-sm font-[family-name:var(--font-login-body)] text-[15px] leading-relaxed text-[#5a635c]">
               {mode === "signin"
-                ? "Sign in to your Daymark — today, career pipeline, notes and interview prep, in one place."
-                : "Start Daymark to plan your day, track applications, keep notes and prepare for interviews."}
+                ? "Sign in to your Onward — today, career pipeline, notes and interview prep, in one place."
+                : "Start Onward to plan your day, track applications, keep notes and prepare for interviews."}
             </p>
 
             <div className="mt-8 inline-flex rounded-xl border border-[#ddd8ce] bg-[#ebe7df] p-1 font-[family-name:var(--font-login-body)] text-sm">
@@ -89,7 +89,7 @@ function LoginForm() {
             </a>
 
             <p className="mt-5 font-[family-name:var(--font-login-body)] text-xs leading-relaxed text-[#7a837c]">
-              No password stored. Daymark uses Google sign-in only, and your notes stay in your private cloud — never sold or shared.
+              No password stored. Onward uses Google sign-in only, and your notes stay in your private cloud — never sold or shared.
             </p>
 
             <div className="mt-10 overflow-hidden rounded-2xl border border-[#ddd8ce] bg-[#1e332c] shadow-[0_12px_32px_rgb(20_30_25/0.12)] lg:hidden">
@@ -107,7 +107,7 @@ function LoginForm() {
             </div>
           </div>
 
-          <p className="relative font-[family-name:var(--font-login-body)] text-xs text-[#8a928b]">© {new Date().getFullYear()} Daymark · Built as a personal Life OS</p>
+          <p className="relative font-[family-name:var(--font-login-body)] text-xs text-[#8a928b]">© {new Date().getFullYear()} Onward · Built as a personal Life OS</p>
         </section>
 
         {/* Right — product snapshots */}
@@ -179,7 +179,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#f3f1eb] text-sm text-[#6b746e]">Opening Daymark…</div>}>
+    <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#f3f1eb] text-sm text-[#6b746e]">Opening Onward…</div>}>
       <LoginForm />
     </Suspense>
   );
