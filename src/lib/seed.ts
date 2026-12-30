@@ -50,6 +50,9 @@ export function emptyDB(): DB {
     activity: [],
     notes: [],
     interviewPreps: [],
+    workProjects: [],
+    timeEntries: [],
+    workInvoices: [],
     settings: {
       name: "",
       dailyFocusTargetMin: 180,

@@ -235,6 +235,75 @@ export interface Activity {
   category: ActivityCategory;
 }
 
+export interface BillingProfile {
+  legalName: string;
+  taxId: string;
+  addressLine: string;
+  cityCountry: string;
+  email: string;
+  paymentHeading: string;
+  accountHolder: string;
+  bic: string;
+  iban: string;
+  bankAddress: string;
+  nextInvoiceNumber: number;
+}
+
+export interface WorkProject {
+  id: string;
+  name: string;
+  clientName: string;
+  currency: string;
+  hourlyRate: number;
+  serviceTitle: string;
+  legalName?: string;
+  companyId?: string;
+  vatId?: string;
+  billingAddress?: string;
+  createdAt: string;
+}
+
+export interface TimeEntry {
+  id: string;
+  projectId: string;
+  workedOn: string;
+  hours: number;
+  description?: string;
+  rate: number;
+  amount: number;
+  kind: "day" | "total";
+  invoiceId?: string;
+  createdAt: string;
+}
+
+export interface InvoiceDocument {
+  invoiceNumber: string;
+  issuedOn: string;
+  from: { name: string; lines: string[] };
+  billTo: { name: string; lines: string[] };
+  lines: { no: number; description: string; hours: number; amount: number }[];
+  currency: string;
+  total: number;
+  paymentHeading: string;
+  paymentLines: string[];
+  periodLabel: string;
+}
+
+export interface WorkInvoice {
+  id: string;
+  projectId: string;
+  invoiceNumber: string;
+  amount: number;
+  currency: string;
+  issueDate: string;
+  dueDate: string;
+  status: "issued" | "paid" | "void";
+  document: InvoiceDocument;
+  periodStart?: string;
+  periodEnd?: string;
+  createdAt: string;
+}
+
 export interface Settings {
   name: string;
   dailyFocusTargetMin: number;
@@ -247,6 +316,8 @@ export interface Settings {
   notified?: Record<string, string>;
   /** Note topics in the user's order, including empty ones. */
   noteTopics?: string[];
+  /** Printed on invoices. Kept in your data, not in the code. */
+  billing?: BillingProfile;
 }
 
 export interface Note {
@@ -346,6 +417,9 @@ export interface DB {
   activity: Activity[];
   notes: Note[];
   interviewPreps: InterviewPrep[];
+  workProjects: WorkProject[];
+  timeEntries: TimeEntry[];
+  workInvoices: WorkInvoice[];
   settings: Settings;
 }
 
@@ -365,6 +439,9 @@ export const COLLECTIONS: Collection[] = [
   "activity",
   "notes",
   "interviewPreps",
+  "workProjects",
+  "timeEntries",
+  "workInvoices",
 ];
 
 export type ItemOf<C extends Collection> = DB[C][number];

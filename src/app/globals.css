@@ -118,6 +118,11 @@ body {
   background: var(--accent-soft);
 }
 
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { background: #fff; }
+}
+
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator,
 input[type="datetime-local"]::-webkit-calendar-picker-indicator {

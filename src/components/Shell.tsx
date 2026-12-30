@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   Heart,
   Home,
+  Landmark,
   Maximize2,
   Menu,
   MessageCircle,
@@ -45,6 +46,7 @@ const NAV = [
   { href: "/goals", label: "Goals", icon: Target },
   { href: "/focus", label: "Focus", icon: Timer },
   { href: "/career", label: "Career", icon: Briefcase },
+  { href: "/finance", label: "Finance", icon: Landmark },
   { href: "/interview", label: "Interview prep", icon: Mic },
   { href: "/learning", label: "Learning", icon: BookOpen },
   { href: "/notes", label: "Notes", icon: StickyNote },
@@ -175,7 +177,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <div className="rounded-2xl bg-surface p-2 shadow-card">
         <div className="px-3 pb-1 pt-2 text-xs font-semibold text-muted">My areas</div>
         {AREAS.filter((a) => a.id !== "personal").map((a) => (
-          <Link key={a.id} href={a.id === "career" ? "/career" : a.id === "learning" ? "/learning" : ["spiritual", "health", "relationships"].includes(a.id) ? "/life" : "/plan"} onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm text-ink-2 hover:bg-sunken">
+          <Link key={a.id} href={a.id === "career" ? "/career" : a.id === "learning" ? "/learning" : a.id === "finance" ? "/finance" : ["spiritual", "health", "relationships"].includes(a.id) ? "/life" : "/plan"} onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm text-ink-2 hover:bg-sunken">
             <AreaDot area={a.id} />
             <span className="flex-1">{a.label}</span>
             {counts[a.id] > 0 && <span className="text-xs text-faint">{counts[a.id]}</span>}
@@ -235,7 +237,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   const { theme, toggleTheme, openCapture } = useAppUI();
   const initial = (db?.settings.name || "D").trim().charAt(0).toUpperCase();
   return (
-    <header className="sticky top-0 z-20 flex items-center gap-2 bg-bg/80 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-20 flex items-center gap-2 bg-bg/80 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 print:hidden">
       <IconButton label="Menu" className="lg:hidden" onClick={onMenu}><Menu size={18} /></IconButton>
       <button onClick={() => openCapture()} className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-2xl bg-surface px-4 text-left text-sm text-faint shadow-card transition-colors hover:text-muted sm:max-w-xl">
         <Search size={16} className="shrink-0" />
@@ -258,7 +260,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-bg">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block print:hidden">
         <Sidebar />
       </aside>
       {open && (
@@ -271,7 +273,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <main className="min-w-0 lg:pl-64">
+      <main className="min-w-0 lg:pl-64 print:pl-0">
         <TopBar onMenu={() => setOpen(true)} />
         <div className="mx-auto max-w-[1280px] px-4 pb-24 pt-2 sm:px-6 lg:px-8">
           {error && <div className="mb-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</div>}
@@ -279,7 +281,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      <button onClick={() => openCapture()} aria-label="Quick capture" className="fixed bottom-5 right-5 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-fg shadow-xl lg:hidden">
+      <button onClick={() => openCapture()} aria-label="Quick capture" className="fixed bottom-5 right-5 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-fg shadow-xl lg:hidden print:hidden">
         <Plus size={24} />
       </button>
 

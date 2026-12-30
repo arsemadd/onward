@@ -29,6 +29,9 @@ function normalize(raw: Partial<DB>): DB {
   return {
     ...base,
     ...raw,
+    workProjects: raw.workProjects ?? [],
+    timeEntries: raw.timeEntries ?? [],
+    workInvoices: raw.workInvoices ?? [],
     settings: {
       ...base.settings,
       ...raw.settings,

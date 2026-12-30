@@ -95,7 +95,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const items = (Array.isArray(item) ? item : [item]) as { id: string }[];
     setDb((prev) => {
       if (!prev) return prev;
-      const list = [...(prev[collection] as { id: string }[])];
+      const list = [...((prev[collection] as { id: string }[] | undefined) ?? [])];
       for (const it of items) {
         const i = list.findIndex((x) => x.id === it.id);
         if (i >= 0) list[i] = it;
@@ -108,7 +108,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const remove = useCallback<StoreValue["remove"]>(async (collection, id) => {
     const ids = Array.isArray(id) ? id : [id];
-    setDb((prev) => (prev ? { ...prev, [collection]: (prev[collection] as { id: string }[]).filter((x) => !ids.includes(x.id)) } : prev));
+    setDb((prev) => (prev ? { ...prev, [collection]: ((prev[collection] as { id: string }[] | undefined) ?? []).filter((x) => !ids.includes(x.id)) } : prev));
     const qs = ids.map((i) => `id=${encodeURIComponent(i)}`).join("&");
     await send(`/api/items/${collection}?${qs}`, { method: "DELETE" });
   }, [send]);

@@ -74,6 +74,7 @@ Activity is queued if Onward isn't running and syncs every minute.
 | Goals | Vision → annual → monthly → daily actions, with "behind pace" detection |
 | Focus | Session setup, weekly stats, history; launches Focus Mode |
 | Career | Pipeline with status pills, stage stepper, follow-up/staleness signals, Gmail detections, response funnel |
+| Finance | Log project hours, apply a rate, see earnings, and print a monthly invoice |
 | Learning | Courses with status, applied-skill health (Applying well / Building / Consuming only), stalled flags |
 | Life | Spiritual, health and relationship routines and logs |
 | Review | Daily assessment and Sunday weekly review |
